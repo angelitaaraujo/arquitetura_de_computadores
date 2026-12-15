@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Camadas de abstração — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .camadas-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .camadas-layout { grid-template-columns: 1fr; } }
+
+    .palco {
+      display: grid;
+      grid-template-columns: 2.2rem minmax(0, 1fr) 8.5rem;
+      grid-template-rows: repeat(10, auto);
+      column-gap: 0.6rem;
+      row-gap: 0.45rem;
+    }
+    @media (max-width: 520px) { .palco { grid-template-columns: 1.6rem minmax(0, 1fr) 5.5rem; } }
+
+    /* Eixo mais abstrato / mais concreto */
+    .eixo {
+      grid-column: 1; grid-row: 1 / 11;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      color: var(--brand-orange); font-weight: 700; font-size: 0.78rem;
+    }
+    .eixo .linha { flex: 1; width: 3px; background: var(--brand-orange); border-radius: 2px; margin: 0.3rem 0; }
+    .eixo .rot { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+
+    /* Camadas */
+    .camada {
+      grid-column: 2;
+      position: relative;
+      border-radius: 8px;
+      min-height: 2.6rem;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 0.35rem 0.75rem;
+      border: 2px dashed var(--border-color);
+      color: var(--text-muted);
+      background: transparent;
+      cursor: default;
+      transition: transform 0.45s ease, opacity 0.45s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .camada .num { font-weight: 600; opacity: 0.7; }
+    .camada .nome { display: none; }
+    .camada.visivel {
+      border: 2px solid transparent;
+      background: var(--cor);
+      color: var(--txt, #fff);
+      cursor: pointer;
+      animation: entra 0.5s ease;
+    }
+    .camada.visivel .num { display: none; }
+    .camada.visivel .nome { display: inline; }
+    .camada.atual { box-shadow: 0 0 0 3px var(--bg-page), 0 0 0 6px var(--brand-orange); }
+    .camada.visivel:focus-visible { outline: 3px solid var(--brand-orange); outline-offset: 3px; }
+    @keyframes entra { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+    /* Chaves Software / Hardware e o rótulo do contrato */
+    .chave {
+      grid-column: 3;
+      display: flex; align-items: center; gap: 0.5rem;
+      font-weight: 800; color: var(--brand-green);
+      opacity: 0; transition: opacity 0.4s ease;
+    }
+    html.dark .chave { color: #9bc0ae; }
+    .chave::before {
+      content: ""; align-self: stretch; width: 3px; border-radius: 2px;
+      background: currentColor; margin: 0.25rem 0;
+    }
+    .chave.visivel { opacity: 1; }
+    .chave-sw { grid-row: 1 / 6; }
+    .chave-hw { grid-row: 7 / 11; }
+    .contrato {
+      grid-column: 3; grid-row: 6;
+      display: flex; align-items: center;
+      color: var(--brand-orange); font-weight: 800;
+      opacity: 0; transition: opacity 0.4s ease;
+    }
+    .contrato.visivel { opacity: 1; animation: pisca 1.2s ease 2; }
+    @keyframes pisca { 50% { transform: translateX(-4px); } }
+
+    .final { margin-top: 1rem; }
+    .final[hidden] { display: none; }
+
+    .ordem { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+    .ordem select {
+      font: inherit; padding: 0.45rem 0.6rem; border-radius: 8px;
+      border: 2px solid var(--border-color); background: var(--bg-card); color: var(--text-main);
+      min-height: 44px;
+    }
+    .exemplo-bin { letter-spacing: 0.02em; word-break: break-all; }
+    .campos { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; font-size: 0.82rem; }
+    .campos span { background: var(--code-bg); border-radius: 4px; padding: 0.1rem 0.4rem; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .campos b { color: var(--brand-orange); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
+        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
+        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
+        <div class="brand-text">
+          <h1>Arquitetura de Computadores</h1>
+          <p>Animações · Ciência da Computação</p>
+        </div>
+      </a>
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">Animações</a> › Camadas de abstração
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Camadas de abstração</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Do problema ao elétron: cada camada esconde os detalhes da camada de baixo.
+      Monte a pilha uma camada por vez e acompanhe o mesmo exemplo descendo até a física.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
+    </div>
+
+    <section class="ac-card" aria-label="Controles">
+      <div class="ac-controles">
+        <button type="button" class="ac-btn primario" id="bt-proxima">Próxima camada <span aria-hidden="true">→</span></button>
+        <button type="button" class="ac-btn" id="bt-voltar"><span aria-hidden="true">←</span> Voltar</button>
+        <button type="button" class="ac-btn" id="bt-tudo">Mostrar tudo</button>
+        <button type="button" class="ac-btn" id="bt-reiniciar">↺ Recomeçar</button>
+        <label class="ordem">Ordem:
+          <select id="sel-ordem">
+            <option value="desce">de cima para baixo</option>
+            <option value="sobe">de baixo para cima</option>
+          </select>
+        </label>
+      </div>
+      <p class="ac-dica" style="margin-top:0.6rem">
+        <span class="ac-progresso" id="progresso">0 de 10 camadas</span> ·
+        Teclado: <span class="ac-tecla">→</span> próxima, <span class="ac-tecla">←</span> voltar,
+        <span class="ac-tecla">Home</span> recomeçar, <span class="ac-tecla">End</span> mostrar tudo.
+        Clique numa camada já montada para reler a explicação.
+      </p>
+    </section>
+
+    <div class="camadas-layout" style="margin-top:1.25rem">
+      <section class="ac-card" aria-label="Pilha de camadas">
+        <div class="palco" id="palco">
+          <div class="eixo" aria-hidden="true">
+            <span class="rot">mais abstrato ↑</span>
+            <span class="linha"></span>
+            <span class="rot">mais concreto ↓</span>
+          </div>
+          <!-- camadas inseridas pelo script -->
+          <div class="chave chave-sw" id="chave-sw">Software</div>
+          <div class="contrato" id="contrato">← contrato</div>
+          <div class="chave chave-hw" id="chave-hw">Hardware</div>
+        </div>
+      </section>
+
+      <section aria-label="Explicação da camada">
+        <div class="ac-explica" id="explica" aria-live="polite">
+          <h3>Comece pela primeira camada</h3>
+          <p>Use <strong>Próxima camada</strong>. Nada se move sozinho: cada passo só acontece quando você pedir.</p>
+        </div>
+        <div class="ac-destaque final" id="final" hidden>
+          Cada camada só precisa conhecer a de baixo. A <strong>ISA</strong> é a fronteira:
+          o <strong>software confia</strong> nela e o <strong>hardware cumpre</strong>.
+          Na disciplina, o contrato é o <strong>RISC-V RV32I</strong>.
+        </div>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Monte de cima para baixo na primeira vez; peça à turma que preveja o nome da próxima camada antes de clicar.</li>
+        <li>Depois troque a ordem para <em>de baixo para cima</em> e pergunte: em que camada o “bit 1” vira “tensão alta”?</li>
+        <li>Pare na ISA e discuta: por que ela é chamada de contrato? Quem fica de cada lado?</li>
+        <li>O exemplo (dobrar a vazão do drone quando há foco de praga) conversa com o projeto Gralha-16.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* Camadas na ordem do slide (de cima para baixo). Cores iguais às do slide 22. */
+    var CAMADAS = [
+      { nome: 'Aplicação', cor: '#B71C1C',
+        titulo: 'Aplicação',
+        html: '<p>O que a pessoa usa. Ninguém aqui pensa em registradores.</p>' +
+              '<p><strong>Exemplo:</strong> o programa do drone que pulveriza só onde há foco de praga.</p>' },
+      { nome: 'Algoritmo', cor: '#D32F2F',
+        titulo: 'Algoritmo',
+        html: '<p>Uma sequência precisa de passos, independente de linguagem.</p>' +
+              '<p><strong>Exemplo:</strong> se há foco de praga, dobrar a vazão.</p>' },
+      { nome: 'Linguagem de programação (C)', cor: '#F57C00', txt: '#1E2421',
+        titulo: 'Linguagem de programação (C)',
+        html: '<p>O algoritmo escrito numa linguagem que o compilador entende.</p>' +
+              '<p><code>if (foco) vazao = vazao * 2;</code></p>' +
+              '<p>O <strong>compilador</strong> traduz isto para assembly.</p>' },
+      { nome: 'Linguagem de montagem (assembly)', cor: '#FBC02D', txt: '#1E2421',
+        titulo: 'Linguagem de montagem (assembly)',
+        html: '<p>Uma linha por instrução da máquina, com nomes legíveis. Em RISC-V:</p>' +
+              '<p><code>beq a1, zero, pula</code><br><code>slli a0, a0, 1</code> <span class="ac-dica"># a0 = a0 × 2</span></p>' +
+              '<p>O <strong>montador</strong> traduz cada linha para binário.</p>' },
+      { nome: 'Código de máquina (binário)', cor: '#8BC34A', txt: '#1E2421',
+        titulo: 'Código de máquina (binário)',
+        html: '<p>A instrução <code>slli a0, a0, 1</code> vira 32 bits:</p>' +
+              '<p class="ac-code exemplo-bin">0000000 00001 01010 001 01010 0010011</p>' +
+              '<div class="campos"><span><b>shamt</b> 1</span><span><b>rs1</b> x10</span><span><b>funct3</b> 001</span><span><b>rd</b> x10</span><span><b>opcode</b> OP-IMM</span></div>' +
+              '<p>Em hexadecimal: <code>0x00151513</code>. É isso que fica na memória.</p>' },
+      { nome: 'Arquitetura do conjunto de instruções (ISA)', cor: '#2E7D32', contrato: true,
+        titulo: 'ISA: o contrato',
+        html: '<p>Define quais instruções existem, os registradores (x0 a x31 no RV32I), os formatos e o que cada instrução faz.</p>' +
+              '<p>Quem programa <strong>confia</strong> no contrato. Quem projeta o processador <strong>cumpre</strong> o contrato. Nenhum lado precisa saber como o outro trabalha.</p>' },
+      { nome: 'Microarquitetura (organização)', cor: '#29B6F6', txt: '#0D2B5E',
+        titulo: 'Microarquitetura (organização)',
+        html: '<p>Como o contrato é cumprido: caminho de dados, unidade de controle, pipeline, cache.</p>' +
+              '<p>O mesmo <code>slli</code> roda num processador monociclo ou com pipeline. Organizações diferentes, mesmo resultado.</p>' },
+      { nome: 'Portas lógicas e registradores', cor: '#1565C0',
+        titulo: 'Portas lógicas e registradores',
+        html: '<p>Os blocos da microarquitetura são feitos de circuitos digitais.</p>' +
+              '<p>O deslocador é montado com multiplexadores (portas lógicas). O registrador <code>a0</code> guarda seus 32 bits em flip-flops.</p>' },
+      { nome: 'Dispositivos (transistores)', cor: '#0D2B5E',
+        titulo: 'Dispositivos (transistores)',
+        html: '<p>Cada porta lógica é feita de transistores que funcionam como chaves que abrem e fecham.</p>' +
+              '<p>Exemplo: uma porta NAND em tecnologia CMOS usa 4 transistores.</p>' },
+      { nome: 'Física', cor: '#6A1B9A',
+        titulo: 'Física',
+        html: '<p>Elétrons e tensões. Um bit 1 é uma tensão alta, um bit 0 é uma tensão baixa.</p>' +
+              '<p>Aqui valem as leis da eletrônica e da física dos semicondutores. Daqui para baixo, não há mais abstração.</p>' }
+    ];
+    var N = CAMADAS.length;
+    var IDX_SW_FIM = 4;      // Software: camadas 0..4
+    var IDX_ISA = 5;
+    var IDX_HW_INI = 6;      // Hardware: camadas 6..9
+
+    var palco = document.getElementById('palco');
+    var explica = document.getElementById('explica');
+    var progresso = document.getElementById('progresso');
+    var final = document.getElementById('final');
+    var chaveSw = document.getElementById('chave-sw');
+    var chaveHw = document.getElementById('chave-hw');
+    var contrato = document.getElementById('contrato');
+    var btProx = document.getElementById('bt-proxima');
+    var btVolta = document.getElementById('bt-voltar');
+    var selOrdem = document.getElementById('sel-ordem');
+
+    var els = CAMADAS.map(function (c, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'camada';
+      b.style.gridRow = String(i + 1);
+      b.style.setProperty('--cor', c.cor);
+      if (c.txt) b.style.setProperty('--txt', c.txt);
+      b.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="nome">' + c.nome + '</span>';
+      b.setAttribute('aria-label', 'Camada ' + (i + 1) + ', ainda não montada');
+      b.tabIndex = -1;
+      b.addEventListener('click', function () {
+        if (b.classList.contains('visivel')) mostrarExplicacao(i);
+      });
+      palco.insertBefore(b, chaveSw);
+      return b;
+    });
+
+    var passos = 0;            // quantas camadas estão montadas
+    var focoAtual = -1;
+
+    function ordem() {
+      var seq = [];
+      for (var i = 0; i < N; i++) seq.push(i);
+      return selOrdem.value === 'sobe' ? seq.reverse() : seq;
+    }
+
+    function mostrarExplicacao(i) {
+      var c = CAMADAS[i];
+      focoAtual = i;
+      els.forEach(function (e, k) { e.classList.toggle('atual', k === i); });
+      explica.innerHTML = '<h3>' + (i + 1) + '. ' + c.titulo + '</h3>' + c.html;
+    }
+
+    function desenhar(anunciar) {
+      var seq = ordem();
+      var montadas = {};
+      for (var p = 0; p < passos; p++) montadas[seq[p]] = true;
+
+      els.forEach(function (e, i) {
+        var vis = !!montadas[i];
+        if (vis !== e.classList.contains('visivel')) e.classList.toggle('visivel', vis);
+        e.tabIndex = vis ? 0 : -1;
+        e.setAttribute('aria-label', vis
+          ? 'Camada ' + (i + 1) + ': ' + CAMADAS[i].nome + '. Clique para reler a explicação.'
+          : 'Camada ' + (i + 1) + ', ainda não montada');
+        if (!vis) e.classList.remove('atual');
+      });
+
+      var swOk = true, hwOk = true;
+      for (var s = 0; s <= IDX_SW_FIM; s++) if (!montadas[s]) swOk = false;
+      for (var h = IDX_HW_INI; h < N; h++) if (!montadas[h]) hwOk = false;
+      chaveSw.classList.toggle('visivel', swOk);
+      chaveHw.classList.toggle('visivel', hwOk);
+      contrato.classList.toggle('visivel', !!montadas[IDX_ISA]);
+
+      progresso.textContent = passos + ' de ' + N + ' camadas';
+      btProx.disabled = passos >= N;
+      btVolta.disabled = passos <= 0;
+      final.hidden = passos < N;
+
+      if (anunciar) {
+        if (passos === 0) {
+          focoAtual = -1;
+          explica.innerHTML = '<h3>Comece pela primeira camada</h3><p>Use <strong>Próxima camada</strong>. Nada se move sozinho: cada passo só acontece quando você pedir.</p>';
+        } else {
+          mostrarExplicacao(seq[passos - 1]);
+        }
+      }
+    }
+
+    function proxima() { if (passos < N) { passos++; desenhar(true); } }
+    function voltar() { if (passos > 0) { passos--; desenhar(true); } }
+    function tudo() { passos = N; desenhar(true); }
+    function recomecar() { passos = 0; desenhar(true); }
+
+    btProx.addEventListener('click', proxima);
+    btVolta.addEventListener('click', voltar);
+    document.getElementById('bt-tudo').addEventListener('click', tudo);
+    document.getElementById('bt-reiniciar').addEventListener('click', recomecar);
+    selOrdem.addEventListener('change', recomecar);
+
+    document.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); proxima(); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); voltar(); }
+      else if (ev.key === 'Home') { ev.preventDefault(); recomecar(); }
+      else if (ev.key === 'End') { ev.preventDefault(); tudo(); }
+    });
+
+    desenhar(false);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gargalo de von Neumann — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    /* ---------- Aba 1: o gargalo ---------- */
+    .maquina {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr);
+      gap: 1rem;
+      align-items: center;
+    }
+    @media (max-width: 860px) { .maquina { grid-template-columns: 1fr; } }
+
+    .cpu {
+      background: var(--ac-verde);
+      color: #fff;
+      border-radius: 14px;
+      padding: 1.2rem;
+      text-align: center;
+      min-height: 11rem;
+      display: flex; flex-direction: column; justify-content: center; gap: 0.35rem;
+      transition: box-shadow 0.3s ease;
+    }
+    .cpu h3 { font-size: 2rem; font-weight: 800; color: #fff; }
+    .cpu .estado { font-size: 1.1rem; font-weight: 800; color: #FFD2BC; min-height: 1.6em; }
+    .cpu.trabalhando { box-shadow: 0 0 0 4px #8BC34A; }
+    .cpu.trabalhando .estado { color: #C5E1A5; }
+    .cpu .instr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.95rem; min-height: 1.4em; }
+    .cpu .regs { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; opacity: 0.9; }
+
+    .barramento { text-align: center; }
+    .barramento .rotulo { color: var(--brand-orange); font-weight: 800; margin-bottom: 0.4rem; }
+    .trilho {
+      position: relative;
+      height: 2.4rem;
+      border-radius: 50px;
+      background: var(--ac-verde-4);
+      border: 2px solid var(--ac-verde-3);
+    }
+    .ficha {
+      position: absolute; top: 50%;
+      width: 1.9rem; height: 1.9rem;
+      margin-top: -0.95rem; margin-left: -0.95rem;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem; color: #fff;
+      left: 0%;
+      transition: left 0.35s linear;
+    }
+    .ficha[hidden] { display: none; }
+    .ficha.instr { background: var(--ac-verde); border-radius: 4px; }
+    .ficha.dado { background: var(--ac-verde-2); border-radius: 50%; }
+    .barramento .nota { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+    .memoria {
+      background: var(--ac-verde-4);
+      border-radius: 14px;
+      padding: 1rem;
+    }
+    .memoria h3 { text-align: center; color: var(--brand-green); font-weight: 800; font-size: 1.3rem; margin-bottom: 0.6rem; }
+    html.dark .memoria h3 { color: #9bc0ae; }
+    .grade-mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
+    .cel {
+      border-radius: 6px;
+      min-height: 2.6rem;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700; line-height: 1.15;
+      color: #fff;
+      border: 3px solid transparent;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .cel .end { font-weight: 500; opacity: 0.8; font-size: 0.65rem; }
+    .cel.i { background: var(--ac-verde); }
+    .cel.d { background: var(--ac-verde-2); border-radius: 50%; }
+    .cel.ativa { border-color: var(--brand-orange); transform: scale(1.08); }
+    .legenda { display: flex; gap: 1rem; justify-content: center; margin-top: 0.6rem; font-size: 0.82rem; color: var(--text-muted); }
+    .legenda i { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.3rem; vertical-align: -1px; }
+    .legenda .li { background: var(--ac-verde); border-radius: 2px; }
+    .legenda .ld { background: var(--ac-verde-2); border-radius: 50%; }
+
+    .painel-num {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin-top: 1rem;
+    }
+    .num-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.7rem 0.9rem; }
+    .num-card .v { font-size: 1.6rem; font-weight: 800; color: var(--brand-green); }
+    html.dark .num-card .v { color: #9bc0ae; }
+    .num-card .v.laranja { color: var(--brand-orange); }
+    .num-card .r { font-size: 0.85rem; color: var(--text-muted); }
+
+    .linha-tempo { margin-top: 1rem; }
+    .linha-tempo .tit { font-weight: 700; margin-bottom: 0.35rem; }
+    .ciclos { display: flex; flex-wrap: wrap; gap: 3px; min-height: 16px; }
+    .ciclos span { width: 14px; height: 14px; border-radius: 2px; }
+    .ciclos .t { background: #8BC34A; }
+    .ciclos .e { background: repeating-linear-gradient(45deg, var(--brand-orange) 0 3px, #F2A06B 3px 6px); }
+
+    .ajustes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 0.75rem; }
+    .ajustes label { font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .ajustes select, .ajustes input[type=range] { min-height: 44px; }
+    .ajustes select {
+      font: inherit; padding: 0.4rem 0.6rem; border-radius: 8px;
+      border: 2px solid var(--border-color); background: var(--bg-card); color: var(--text-main);
+    }
+    .ajustes input[type=range] { accent-color: var(--brand-orange); width: 9rem; }
+    .ajustes output { font-weight: 800; color: var(--brand-orange); min-width: 1.5rem; display: inline-block; }
+
+    /* ---------- Aba 2: cache ---------- */
+    .analogia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+    @media (max-width: 760px) { .analogia { grid-template-columns: 1fr; } }
+    .nivel { border-radius: 14px; padding: 1rem; border: 2px solid var(--border-color); background: var(--bg-card); }
+    .nivel h3 { font-size: 1.15rem; font-weight: 800; color: var(--brand-green); }
+    html.dark .nivel h3 { color: #9bc0ae; }
+    .nivel .eh { font-weight: 700; color: var(--brand-orange); font-size: 0.95rem; }
+    .nivel p { font-size: 0.9rem; margin-top: 0.3rem; }
+    .nivel .custo { display: inline-block; margin-top: 0.5rem; font-weight: 800; background: var(--code-bg); border-radius: 6px; padding: 0.15rem 0.5rem; }
+    .nivel.mesa { border-color: #8BC34A; }
+    .nivel.estante { border-color: var(--ac-verde-2); }
+    .nivel.biblioteca { border-style: dashed; }
+
+    .pedidos { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0 0.2rem; }
+    .pedido {
+      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.45rem; border-radius: 6px;
+      background: var(--code-bg); color: var(--text-main); border: 2px solid transparent;
+    }
+    .pedido.atual { border-color: var(--brand-orange); }
+    .pedido.hit { background: #8BC34A; color: #1E2421; }
+    .pedido.miss { background: var(--brand-orange); color: #fff; }
+
+    .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; margin-top: 0.6rem; }
+    .slot {
+      min-height: 2.4rem; border-radius: 6px; border: 2px dashed var(--border-color);
+      display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;
+    }
+    .slot.cheio { border: 2px solid transparent; color: #fff; animation: chega 0.5s ease; }
+    .slot.cheio.i { background: var(--ac-verde); }
+    .slot.cheio.d { background: var(--ac-verde-2); border-radius: 999px; }
+    .slot.acerto { box-shadow: 0 0 0 3px #8BC34A; }
+    @keyframes chega { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .estante-mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin-top: 0.6rem; }
+    .estante-mem .cel { min-height: 2.1rem; }
+
+    .resultado-msg { font-weight: 800; min-height: 1.5em; margin-top: 0.5rem; }
+    .resultado-msg.hit { color: #558B2F; }
+    html.dark .resultado-msg.hit { color: #AED581; }
+    .resultado-msg.miss { color: var(--brand-orange); }
+
+    .barras { margin-top: 1rem; display: grid; gap: 0.6rem; }
+    .barra-lin { display: grid; grid-template-columns: 8.5rem 1fr 4.5rem; gap: 0.6rem; align-items: center; font-weight: 700; font-size: 0.92rem; }
+    .barra { height: 1.3rem; background: var(--code-bg); border-radius: 6px; overflow: hidden; }
+    .barra span { display: block; height: 100%; width: 0%; transition: width 0.3s ease; }
+    .barra .sem { background: var(--brand-orange); }
+    .barra .com { background: #8BC34A; }
+    .barra-lin .val { text-align: right; }
+    @media (max-width: 520px) { .barra-lin { grid-template-columns: 6.5rem 1fr 3.5rem; } }
+
+    .aba-painel[hidden] { display: none; }
+    .aba-painel:focus { outline: none; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
+        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
+        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
+        <div class="brand-text">
+          <h1>Arquitetura de Computadores</h1>
+          <p>Animações · Ciência da Computação</p>
+        </div>
+      </a>
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">Animações</a> › Gargalo de von Neumann
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>O gargalo de von Neumann</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Instruções e dados moram na mesma memória e passam pelo mesmo barramento, um item por vez.
+      A CPU é rápida, mas passa boa parte do tempo esperando. Depois, veja como a cache ajuda.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
+    </div>
+
+    <div class="abas" role="tablist" aria-label="Partes da animação">
+      <button type="button" class="aba" role="tab" id="aba-1" aria-controls="painel-1" aria-selected="true">1. O gargalo</button>
+      <button type="button" class="aba" role="tab" id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: mesa, estante e biblioteca</button>
+    </div>
+
+    <!-- ===================== ABA 1 ===================== -->
+    <section class="aba-painel" role="tabpanel" id="painel-1" aria-labelledby="aba-1" tabindex="-1">
+      <div class="ac-card">
+        <div class="ac-controles">
+          <button type="button" class="ac-btn primario" id="g-play">▶ Executar</button>
+          <button type="button" class="ac-btn" id="g-passo">Um ciclo <span aria-hidden="true">→</span></button>
+          <button type="button" class="ac-btn" id="g-reset">↺ Recomeçar</button>
+        </div>
+        <div class="ajustes">
+          <label for="g-lat">Ciclos por acesso à memória
+            <input type="range" id="g-lat" min="1" max="8" value="4" aria-describedby="g-lat-ajuda">
+            <output id="g-lat-v" for="g-lat">4</output>
+          </label>
+          <label>Velocidade
+            <select id="g-vel">
+              <option value="1100">devagar</option>
+              <option value="650" selected>normal</option>
+              <option value="250">rápida</option>
+            </select>
+          </label>
+        </div>
+        <p class="ac-dica" id="g-lat-ajuda" style="margin-top:0.4rem">
+          A CPU executa uma instrução em 1 ciclo. Buscar algo na memória leva os ciclos escolhidos acima.
+          Teclado: <span class="ac-tecla">→</span> um ciclo, <span class="ac-tecla">P</span> executar ou pausar.
+        </p>
+      </div>
+
+      <div class="ac-card" style="margin-top:1rem">
+        <div class="maquina">
+          <div class="cpu" id="g-cpu">
+            <h3>CPU</h3>
+            <div>rápida, mas</div>
+            <div class="estado" id="g-estado">parada</div>
+            <div class="instr" id="g-instr">&nbsp;</div>
+            <div class="regs" id="g-regs">a0=0 a1=0 a2=0</div>
+          </div>
+
+          <div class="barramento">
+            <div class="rotulo">Barramento: um item por vez</div>
+            <div class="trilho" aria-hidden="true">
+              <div class="ficha instr" id="g-ficha" hidden>I</div>
+            </div>
+            <div class="nota">⇄ instruções e dados pelo mesmo caminho</div>
+          </div>
+
+          <div class="memoria">
+            <h3>Memória</h3>
+            <div class="grade-mem" id="g-mem" role="list" aria-label="Memória: instruções e dados juntos"></div>
+            <div class="legenda"><span><i class="li"></i>instrução</span><span><i class="ld"></i>dado</span></div>
+          </div>
+        </div>
+
+        <div class="painel-num" aria-label="Contadores">
+          <div class="num-card"><div class="v" id="g-total">0</div><div class="r">ciclos no total</div></div>
+          <div class="num-card"><div class="v" id="g-trab">0</div><div class="r">ciclos trabalhando</div></div>
+          <div class="num-card"><div class="v laranja" id="g-esp">0</div><div class="r">ciclos esperando</div></div>
+          <div class="num-card"><div class="v laranja" id="g-pct">0%</div><div class="r">do tempo esperando</div></div>
+        </div>
+
+        <div class="linha-tempo">
+          <div class="tit">Linha do tempo (um quadradinho por ciclo)</div>
+          <div class="ciclos" id="g-ciclos" aria-hidden="true"></div>
+          <div class="legenda" style="justify-content:flex-start">
+            <span><i style="background:#8BC34A;border-radius:2px"></i>trabalhando</span>
+            <span><i style="background:repeating-linear-gradient(45deg,#EF692D 0 3px,#F2A06B 3px 6px);border-radius:2px"></i>esperando</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ac-explica" id="g-explica" aria-live="polite" style="margin-top:1rem">
+        <h3>Um programa de 4 instruções</h3>
+        <p>O drone lê a altitude e a altitude-alvo, calcula o erro e guarda o resultado. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>
+      </div>
+      <div class="ac-destaque" id="g-final" hidden style="margin-top:1rem"></div>
+    </section>
+
+    <!-- ===================== ABA 2 ===================== -->
+    <section class="aba-painel" role="tabpanel" id="painel-2" aria-labelledby="aba-2" tabindex="-1" hidden>
+      <div class="analogia">
+        <div class="nivel mesa">
+          <h3>📒 Mesa</h3>
+          <div class="eh">= cache</div>
+          <p>Pequena, mas está ao alcance da mão. Guardamos aqui o que estamos usando agora.</p>
+          <span class="custo">1 ciclo</span>
+          <div class="slots" id="c-slots" role="list" aria-label="Conteúdo da mesa (cache)"></div>
+        </div>
+        <div class="nivel estante">
+          <h3>🗄️ Estante</h3>
+          <div class="eh">= memória principal</div>
+          <p>Cabe muito mais, mas é preciso levantar e ir buscar.</p>
+          <span class="custo">10 ciclos</span>
+          <div class="estante-mem" id="c-mem" aria-hidden="true"></div>
+        </div>
+        <div class="nivel biblioteca">
+          <h3>🏛️ Biblioteca</h3>
+          <div class="eh">= armazenamento (SSD ou disco)</div>
+          <p>Cabe tudo, mas fica do outro lado da cidade. O programa veio de lá quando foi aberto; nesta simulação ele já está na estante.</p>
+          <span class="custo">milhares de ciclos ou mais</span>
+        </div>
+      </div>
+
+      <div class="ac-card" style="margin-top:1rem">
+        <div class="ac-controles">
+          <button type="button" class="ac-btn primario" id="c-play">▶ Executar</button>
+          <button type="button" class="ac-btn" id="c-passo">Um pedido <span aria-hidden="true">→</span></button>
+          <button type="button" class="ac-btn" id="c-reset">↺ Recomeçar</button>
+        </div>
+        <div class="ajustes">
+          <label>Lugares na mesa
+            <select id="c-tam">
+              <option value="4">4</option>
+              <option value="8" selected>8</option>
+            </select>
+          </label>
+          <label>Velocidade
+            <select id="c-vel">
+              <option value="1400">devagar</option>
+              <option value="800" selected>normal</option>
+              <option value="300">rápida</option>
+            </select>
+          </label>
+        </div>
+        <p class="ac-dica" style="margin-top:0.4rem">
+          O mesmo programa roda 3 vezes seguidas (um laço). Cada pedido olha primeiro a mesa.
+          Se está lá, é um <strong>acerto</strong> (1 ciclo). Se não está, é uma <strong>falta</strong>: olha a mesa (1) + busca na estante (10) e deixa uma cópia na mesa.
+          Teclado: <span class="ac-tecla">→</span> um pedido, <span class="ac-tecla">P</span> executar ou pausar.
+        </p>
+
+        <div class="pedidos" id="c-pedidos" aria-hidden="true"></div>
+        <div class="resultado-msg" id="c-msg" aria-live="polite"></div>
+
+        <div class="painel-num">
+          <div class="num-card"><div class="v" id="c-hit">0</div><div class="r">acertos (hits)</div></div>
+          <div class="num-card"><div class="v laranja" id="c-miss">0</div><div class="r">faltas (misses)</div></div>
+          <div class="num-card"><div class="v" id="c-taxa">–</div><div class="r">taxa de acerto</div></div>
+        </div>
+
+        <div class="barras" aria-label="Tempo gasto com acessos à memória">
+          <div class="barra-lin"><span>Sem cache</span><div class="barra"><span class="sem" id="c-bsem"></span></div><span class="val" id="c-vsem">0</span></div>
+          <div class="barra-lin"><span>Com cache</span><div class="barra"><span class="com" id="c-bcom"></span></div><span class="val" id="c-vcom">0</span></div>
+        </div>
+      </div>
+      <div class="ac-destaque" id="c-final" hidden style="margin-top:1rem"></div>
+    </section>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Parte 1: rode com 1 ciclo por acesso e depois com 8. Pergunte: dobrar a velocidade da CPU resolveria? (Não: quase todo o tempo é espera.)</li>
+        <li>Os números são didáticos. Num computador real, buscar na memória principal pode custar dezenas a centenas de ciclos.</li>
+        <li>Parte 2: rode com 8 lugares (o laço cabe na mesa) e depois com 4. Com 4 lugares, o laço não cabe e tudo vira falta: a cache só ajuda quando o que se repete cabe nela.</li>
+        <li>Ligação com o projeto: o Gralha-16 lê sensores da memória (ALT, ALT_ALVO) a cada volta do laço de controle.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------- Memória compartilhada pelas duas partes ---------- */
+    /* Instruções e dados misturados de propósito: é a mesma memória. */
+    var MEM = [
+      { t: 'i', rot: 'lw a0' },   { t: 'i', rot: 'lw a1' },   { t: 'i', rot: 'sub' },     { t: 'i', rot: 'sw a2' },
+      { t: 'd', rot: 'ALT', v: 12 }, { t: 'd', rot: 'ALVO', v: 10 }, { t: 'd', rot: 'ERRO', v: 0 }, { t: 'd', rot: 'VEL', v: 5 },
+      { t: 'i', rot: 'addi' },    { t: 'd', rot: 'BAT', v: 80 }, { t: 'i', rot: 'beq' },     { t: 'd', rot: 'FOCO', v: 1 },
+      { t: 'i', rot: 'jal' },     { t: 'd', rot: 'PWM', v: 0 },  { t: 'i', rot: 'slli' },    { t: 'd', rot: 'STATUS', v: 0 }
+    ];
+
+    function montarGrade(el, comFoco) {
+      el.innerHTML = '';
+      return MEM.map(function (m, i) {
+        var c = document.createElement('div');
+        c.className = 'cel ' + m.t;
+        if (comFoco) c.setAttribute('role', 'listitem');
+        c.setAttribute('aria-label', 'Endereço ' + i + ': ' + (m.t === 'i' ? 'instrução ' : 'dado ') + m.rot);
+        c.innerHTML = '<span>' + m.rot + '</span><span class="end">' + i + '</span>';
+        el.appendChild(c);
+        return c;
+      });
+    }
+
+    /* ======================================================
+       PARTE 1 — o gargalo
+       ====================================================== */
+    var PROGRAMA = [
+      { pc: 0, asm: 'lw a0, ALT',      dado: { end: 4, dir: 'le' },  faz: function (r) { r.a0 = MEM[4].v; } },
+      { pc: 1, asm: 'lw a1, ALVO',     dado: { end: 5, dir: 'le' },  faz: function (r) { r.a1 = MEM[5].v; } },
+      { pc: 2, asm: 'sub a2, a0, a1',  dado: null,                    faz: function (r) { r.a2 = r.a0 - r.a1; } },
+      { pc: 3, asm: 'sw a2, ERRO',     dado: { end: 6, dir: 'esc' }, faz: function (r) { } }
+    ];
+
+    var g = {
+      mem: montarGrade(document.getElementById('g-mem'), true),
+      cpu: document.getElementById('g-cpu'),
+      estado: document.getElementById('g-estado'),
+      instr: document.getElementById('g-instr'),
+      regs: document.getElementById('g-regs'),
+      ficha: document.getElementById('g-ficha'),
+      ciclos: document.getElementById('g-ciclos'),
+      explica: document.getElementById('g-explica'),
+      final: document.getElementById('g-final'),
+      lat: document.getElementById('g-lat'),
+      latV: document.getElementById('g-lat-v'),
+      vel: document.getElementById('g-vel'),
+      play: document.getElementById('g-play'),
+      passo: document.getElementById('g-passo'),
+      timer: null
+    };
+
+    /* Gera a lista de fases: cada fase dura alguns ciclos. */
+    function gerarFases(L) {
+      var f = [];
+      PROGRAMA.forEach(function (ins, k) {
+        f.push({ tipo: 'busca', ins: k, end: ins.pc, dur: L });
+        if (ins.dado && ins.dado.dir === 'le') f.push({ tipo: 'le', ins: k, end: ins.dado.end, dur: L });
+        f.push({ tipo: 'exec', ins: k, dur: 1 });
+        if (ins.dado && ins.dado.dir === 'esc') f.push({ tipo: 'esc', ins: k, end: ins.dado.end, dur: L });
+      });
+      return f;
+    }
+
+    var gs; // estado da simulação
+    function gReset() {
+      gPausar();
+      var L = Number(g.lat.value);
+      g.latV.textContent = L;
+      gs = { L: L, fases: gerarFases(L), f: 0, dentro: 0, total: 0, trab: 0, esp: 0, r: { a0: 0, a1: 0, a2: 0 }, fim: false };
+      MEM[6].v = 0;
+      g.ciclos.innerHTML = '';
+      g.ficha.hidden = true;
+      g.mem.forEach(function (c) { c.classList.remove('ativa'); });
+      g.cpu.classList.remove('trabalhando');
+      g.estado.textContent = 'parada';
+      g.instr.innerHTML = '&nbsp;';
+      g.final.hidden = true;
+      g.passo.disabled = false;
+      g.play.disabled = false;
+      gNumeros();
+      g.regs.textContent = 'a0=0 a1=0 a2=0';
+      g.explica.innerHTML = '<h3>Um programa de 4 instruções</h3><p>O drone lê a altitude (ALT) e a altitude-alvo (ALVO), calcula o erro e guarda o resultado em ERRO. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>';
+    }
+
+    function gNumeros() {
+      document.getElementById('g-total').textContent = gs.total;
+      document.getElementById('g-trab').textContent = gs.trab;
+      document.getElementById('g-esp').textContent = gs.esp;
+      document.getElementById('g-pct').textContent = gs.total ? Math.round(100 * gs.esp / gs.total) + '%' : '0%';
+    }
+
+    function descreverFase(fa) {
+      var ins = PROGRAMA[fa.ins];
+      if (fa.tipo === 'busca') return '<h3>Buscando a instrução ' + (fa.ins + 1) + '</h3><p>A CPU pede o endereço ' + fa.end + ' e <strong>espera</strong> ' + gs.L + ' ciclo(s) a instrução <code>' + ins.asm + '</code> atravessar o barramento.</p>';
+      if (fa.tipo === 'le') return '<h3>Buscando um dado</h3><p><code>' + ins.asm + '</code> precisa do dado ' + MEM[fa.end].rot + '. Ele vem pelo <strong>mesmo barramento</strong>, então a CPU espera de novo.</p>';
+      if (fa.tipo === 'esc') return '<h3>Guardando o resultado</h3><p><code>' + ins.asm + '</code> envia o erro para a memória. O barramento fica ocupado e nada mais passa.</p>';
+      return '<h3>Executando</h3><p><code>' + ins.asm + '</code> leva só <strong>1 ciclo</strong>. Este é o único momento em que a CPU trabalha.</p>';
+    }
+
+    function gCiclo() {
+      if (gs.fim) return;
+      var fa = gs.fases[gs.f];
+      var inicio = gs.dentro === 0;
+      gs.dentro++;
+      gs.total++;
+
+      var q = document.createElement('span');
+      if (fa.tipo === 'exec') {
+        gs.trab++; q.className = 't'; q.title = 'ciclo ' + gs.total + ': trabalhando';
+        g.cpu.classList.add('trabalhando');
+        g.estado.textContent = 'executando ⚙';
+        g.ficha.hidden = true;
+        g.mem.forEach(function (c) { c.classList.remove('ativa'); });
+        PROGRAMA[fa.ins].faz(gs.r);
+        g.regs.textContent = 'a0=' + gs.r.a0 + ' a1=' + gs.r.a1 + ' a2=' + gs.r.a2;
+      } else {
+        gs.esp++; q.className = 'e'; q.title = 'ciclo ' + gs.total + ': esperando';
+        g.cpu.classList.remove('trabalhando');
+        g.estado.textContent = 'esperando ⏳';
+        g.mem.forEach(function (c, i) { c.classList.toggle('ativa', i === fa.end); });
+        /* ficha: vai da memória para a CPU (busca e leitura) ou da CPU para a memória (escrita) */
+        var frac = gs.dentro / fa.dur;
+        var pos = fa.tipo === 'esc' ? frac : 1 - frac;
+        var ehInstr = fa.tipo === 'busca';
+        g.ficha.className = 'ficha ' + (ehInstr ? 'instr' : 'dado');
+        g.ficha.textContent = ehInstr ? 'I' : 'D';
+        if (inicio) {
+          /* posiciona no ponto de partida sem animar */
+          g.ficha.style.transition = 'none';
+          g.ficha.style.left = (fa.tipo === 'esc' ? 0 : 100) + '%';
+          void g.ficha.offsetWidth;
+          g.ficha.style.transition = '';
+        }
+        g.ficha.hidden = false;
+        g.ficha.style.left = (pos * 100) + '%';
+      }
+      g.ciclos.appendChild(q);
+      g.instr.textContent = PROGRAMA[fa.ins].asm;
+      if (inicio) g.explica.innerHTML = descreverFase(fa);
+      if (fa.tipo === 'esc' && gs.dentro === fa.dur) MEM[6].v = gs.r.a2;
+
+      if (gs.dentro >= fa.dur) { gs.f++; gs.dentro = 0; }
+      gNumeros();
+
+      if (gs.f >= gs.fases.length) {
+        gs.fim = true;
+        gPausar();
+        g.passo.disabled = true;
+        g.play.disabled = true;
+        g.ficha.hidden = true;
+        g.cpu.classList.remove('trabalhando');
+        g.estado.textContent = 'terminou';
+        g.mem.forEach(function (c) { c.classList.remove('ativa'); });
+        var pct = Math.round(100 * gs.esp / gs.total);
+        g.explica.innerHTML = '<h3>Fim do programa</h3><p>ERRO = ' + gs.r.a2 + '. Foram ' + gs.total + ' ciclos: a CPU trabalhou em ' + gs.trab + ' e esperou em ' + gs.esp + '.</p>';
+        g.final.innerHTML = 'A CPU ficou <strong>' + pct + '% do tempo esperando</strong>. Como instruções e dados disputam o mesmo barramento, uma CPU mais rápida quase não ajudaria. Esse é o <strong>gargalo de von Neumann</strong>.';
+        g.final.hidden = false;
+      }
+    }
+
+    function gPausar() {
+      if (g.timer) { clearInterval(g.timer); g.timer = null; }
+      g.play.innerHTML = '▶ Executar';
+    }
+    function gPlay() {
+      if (g.timer) { gPausar(); return; }
+      if (gs.fim) gReset();
+      g.play.innerHTML = '⏸ Pausar';
+      gCiclo();
+      g.timer = setInterval(gCiclo, Number(g.vel.value));
+    }
+
+    g.play.addEventListener('click', gPlay);
+    g.passo.addEventListener('click', function () { gPausar(); gCiclo(); });
+    document.getElementById('g-reset').addEventListener('click', gReset);
+    g.lat.addEventListener('input', gReset);
+    g.vel.addEventListener('change', function () { if (g.timer) { gPausar(); gPlay(); } });
+
+    /* ======================================================
+       PARTE 2 — cache (mesa, estante, biblioteca)
+       ====================================================== */
+    var VOLTAS = 3;
+    var CUSTO_MESA = 1, CUSTO_ESTANTE = 10;
+
+    /* Sequência de acessos de uma volta do laço: busca de instrução e, se houver, o dado. */
+    var UMA_VOLTA = [0, 4, 1, 5, 2, 3, 6];
+    var PEDIDOS = [];
+    for (var v = 0; v < VOLTAS; v++) PEDIDOS = PEDIDOS.concat(UMA_VOLTA);
+
+    var c = {
+      slotsEl: document.getElementById('c-slots'),
+      mem: montarGrade(document.getElementById('c-mem'), false),
+      pedidosEl: document.getElementById('c-pedidos'),
+      msg: document.getElementById('c-msg'),
+      tam: document.getElementById('c-tam'),
+      vel: document.getElementById('c-vel'),
+      play: document.getElementById('c-play'),
+      passo: document.getElementById('c-passo'),
+      final: document.getElementById('c-final'),
+      timer: null
+    };
+    var cs;
+    var MAX_SEM = PEDIDOS.length * CUSTO_ESTANTE;
+    var MAX_BARRA = PEDIDOS.length * (CUSTO_MESA + CUSTO_ESTANTE);
+
+    function cReset() {
+      cPausar();
+      var tam = Number(c.tam.value);
+      cs = { tam: tam, mesa: [], k: 0, hit: 0, miss: 0, tCom: 0, tSem: 0, fim: false };
+      c.slotsEl.innerHTML = '';
+      for (var i = 0; i < tam; i++) {
+        var s = document.createElement('div');
+        s.className = 'slot'; s.setAttribute('role', 'listitem'); s.setAttribute('aria-label', 'lugar ' + (i + 1) + ' vazio');
+        s.textContent = '';
+        c.slotsEl.appendChild(s);
+      }
+      c.pedidosEl.innerHTML = '';
+      PEDIDOS.forEach(function (end, i) {
+        var p = document.createElement('span');
+        p.className = 'pedido';
+        p.textContent = MEM[end].rot;
+        if (i % UMA_VOLTA.length === 0) p.style.marginLeft = i ? '0.8rem' : '0';
+        c.pedidosEl.appendChild(p);
+      });
+      c.mem.forEach(function (el) { el.classList.remove('ativa'); });
+      c.msg.className = 'resultado-msg';
+      c.msg.textContent = 'Pronto para o primeiro pedido.';
+      c.final.hidden = true;
+      c.passo.disabled = false;
+      c.play.disabled = false;
+      cNumeros();
+    }
+
+    function cNumeros() {
+      document.getElementById('c-hit').textContent = cs.hit;
+      document.getElementById('c-miss').textContent = cs.miss;
+      var n = cs.hit + cs.miss;
+      document.getElementById('c-taxa').textContent = n ? Math.round(100 * cs.hit / n) + '%' : '–';
+      document.getElementById('c-vsem').textContent = cs.tSem;
+      document.getElementById('c-vcom').textContent = cs.tCom;
+      document.getElementById('c-bsem').style.width = (100 * cs.tSem / MAX_BARRA) + '%';
+      document.getElementById('c-bcom').style.width = (100 * cs.tCom / MAX_BARRA) + '%';
+    }
+
+    function cDesenharMesa(destaque) {
+      var slots = c.slotsEl.children;
+      for (var i = 0; i < slots.length; i++) {
+        var s = slots[i];
+        var end = cs.mesa[i];
+        var tinha = s.getAttribute('data-end');
+        s.classList.remove('acerto');
+        if (end === undefined) {
+          s.className = 'slot'; s.textContent = ''; s.removeAttribute('data-end');
+          s.setAttribute('aria-label', 'lugar ' + (i + 1) + ' vazio');
+        } else {
+          if (String(end) !== tinha) {
+            s.className = 'slot';
+            void s.offsetWidth;
+            s.className = 'slot cheio ' + MEM[end].t;
+            s.textContent = MEM[end].rot;
+            s.setAttribute('data-end', end);
+            s.setAttribute('aria-label', 'lugar ' + (i + 1) + ': ' + MEM[end].rot);
+          }
+          if (end === destaque) s.classList.add('acerto');
+        }
+      }
+    }
+
+    function cPedido() {
+      if (cs.fim) return;
+      var end = PEDIDOS[cs.k];
+      var chips = c.pedidosEl.children;
+      for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('atual', i === cs.k);
+      cs.tSem += CUSTO_ESTANTE;
+      var pos = cs.mesa.indexOf(end);
+      if (pos >= 0) {
+        cs.hit++; cs.tCom += CUSTO_MESA;
+        chips[cs.k].classList.add('hit');
+        c.mem.forEach(function (el) { el.classList.remove('ativa'); });
+        c.msg.className = 'resultado-msg hit';
+        c.msg.textContent = 'Acerto: ' + MEM[end].rot + ' já estava na mesa. 1 ciclo.';
+        cDesenharMesa(end);
+      } else {
+        cs.miss++; cs.tCom += CUSTO_MESA + CUSTO_ESTANTE;
+        chips[cs.k].classList.add('miss');
+        c.mem.forEach(function (el, i) { el.classList.toggle('ativa', i === end); });
+        var saiu = '';
+        if (cs.mesa.length >= cs.tam) {           /* mesa cheia: sai quem chegou primeiro (FIFO) */
+          var velho = cs.mesa.shift();
+          saiu = ' A mesa estava cheia, então ' + MEM[velho].rot + ' voltou para a estante.';
+        }
+        cs.mesa.push(end);
+        c.msg.className = 'resultado-msg miss';
+        c.msg.textContent = 'Falta: ' + MEM[end].rot + ' não estava na mesa. Busca na estante, 11 ciclos.' + saiu;
+        cDesenharMesa(-1);
+      }
+      cs.k++;
+      cNumeros();
+      if (cs.k >= PEDIDOS.length) {
+        cs.fim = true;
+        cPausar();
+        c.passo.disabled = true; c.play.disabled = true;
+        var ganho = cs.tSem / cs.tCom;
+        var txt;
+        if (cs.tCom < cs.tSem) {
+          txt = 'Com a cache, os acessos levaram <strong>' + cs.tCom + ' ciclos</strong> em vez de ' + cs.tSem + ' (cerca de ' + ganho.toFixed(1).replace('.', ',') + ' vezes mais rápido). Só a primeira volta do laço pagou a ida à estante: o programa repete as mesmas instruções e dados (<strong>localidade</strong>).';
+        } else {
+          txt = 'Com só ' + cs.tam + ' lugares, o laço não cabe na mesa: cada item sai antes de ser usado de novo e <strong>tudo vira falta</strong>. Foram ' + cs.tCom + ' ciclos, mais que os ' + cs.tSem + ' sem cache. A cache só ajuda quando o que se repete cabe nela.';
+        }
+        c.final.innerHTML = txt;
+        c.final.hidden = false;
+      }
+    }
+
+    function cPausar() {
+      if (c.timer) { clearInterval(c.timer); c.timer = null; }
+      c.play.innerHTML = '▶ Executar';
+    }
+    function cPlay() {
+      if (c.timer) { cPausar(); return; }
+      if (cs.fim) cReset();
+      c.play.innerHTML = '⏸ Pausar';
+      cPedido();
+      c.timer = setInterval(cPedido, Number(c.vel.value));
+    }
+    c.play.addEventListener('click', cPlay);
+    c.passo.addEventListener('click', function () { cPausar(); cPedido(); });
+    document.getElementById('c-reset').addEventListener('click', cReset);
+    c.tam.addEventListener('change', cReset);
+    c.vel.addEventListener('change', function () { if (c.timer) { cPausar(); cPlay(); } });
+
+    /* ======================================================
+       Abas e teclado
+       ====================================================== */
+    var abas = [document.getElementById('aba-1'), document.getElementById('aba-2')];
+    var paineis = [document.getElementById('painel-1'), document.getElementById('painel-2')];
+    var abaAtual = 0;
+    function irAba(i, focar) {
+      gPausar(); cPausar();
+      abaAtual = i;
+      abas.forEach(function (a, k) {
+        a.setAttribute('aria-selected', k === i ? 'true' : 'false');
+        a.tabIndex = k === i ? 0 : -1;
+        paineis[k].hidden = k !== i;
+      });
+      if (focar) abas[i].focus();
+    }
+    abas.forEach(function (a, k) {
+      /* Clique com o mouse: o foco vai para o painel, para que a seta avance a animação. */
+      a.addEventListener('click', function (ev) { irAba(k, false); if (ev.detail > 0) paineis[k].focus(); });
+      a.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault(); ev.stopPropagation();
+          irAba(k === 0 ? 1 : 0, true);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      if (t && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.getAttribute('role') === 'tab')) return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') {
+        ev.preventDefault();
+        if (abaAtual === 0) { gPausar(); gCiclo(); } else { cPausar(); cPedido(); }
+      } else if (ev.key === 'p' || ev.key === 'P') {
+        ev.preventDefault();
+        if (abaAtual === 0) gPlay(); else cPlay();
+      }
+    });
+
+    gReset();
+    cReset();
+  })();
+  </script>
+</body>
+</html>

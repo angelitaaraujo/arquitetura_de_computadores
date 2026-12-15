@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prática: memória de papel — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .etiqueta {
+      display: inline-block; background: var(--brand-orange); color: #fff;
+      font-weight: 800; font-size: 0.8rem; letter-spacing: 0.08em;
+      border-radius: 50px; padding: 0.2rem 0.8rem; margin-bottom: 0.5rem;
+    }
+    .etapa { margin-top: 1.25rem; }
+    .etapa h3 {
+      display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+      font-size: 1.25rem; color: var(--brand-green); margin-bottom: 0.4rem;
+    }
+    html.dark .etapa h3 { color: #9bc0ae; }
+    .etapa h3 .n {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 2rem; height: 2rem; border-radius: 6px; background: var(--ac-verde); color: #fff; font-size: 1rem;
+    }
+    .etapa .status { font-size: 0.85rem; font-weight: 800; color: #558B2F; }
+    html.dark .etapa .status { color: #AED581; }
+    .etapa p.instr { margin-bottom: 0.75rem; max-width: 75ch; }
+
+    .contexto { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+    @media (max-width: 760px) { .contexto { grid-template-columns: 1fr; } }
+    pre.codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.9rem 1rem;
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92rem; overflow-x: auto; line-height: 1.5;
+    }
+    pre.codigo .c { color: #9bc0ae; }
+    pre.codigo .k { color: #F2A06B; }
+
+    /* Tabela de conversão */
+    .conv { width: 100%; border-collapse: collapse; }
+    .conv th, .conv td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: middle; }
+    .conv th { font-size: 0.85rem; color: var(--text-muted); }
+    .conv code { font-size: 1rem; }
+    .campo {
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem;
+      padding: 0.45rem 0.55rem; border-radius: 8px; border: 2px solid var(--border-color);
+      background: var(--bg-card); color: var(--text-main); width: 8.5rem; min-height: 44px;
+    }
+    .campo:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 1px; }
+    .campo.ok { border-color: #7CB342; }
+    .campo.erro { border-color: var(--brand-orange); }
+    .marca { font-weight: 800; margin-left: 0.35rem; }
+    .marca.ok { color: #558B2F; }
+    .marca.erro { color: var(--ac-laranja-escuro); }
+    html.dark .marca.ok { color: #AED581; }
+    html.dark .marca.erro { color: #F2A06B; }
+    .btn-mini {
+      border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main);
+      border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 36px;
+    }
+    .btn-mini:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .dica { margin-top: 0.4rem; font-size: 0.9rem; background: var(--code-bg); border-radius: 8px; padding: 0.6rem 0.8rem; }
+    .dica[hidden] { display: none; }
+    .dica ol { margin-left: 1.2rem; }
+    .dica code { background: transparent; }
+
+    /* Grade de memória */
+    .grade-papel {
+      display: grid; grid-template-columns: auto repeat(4, minmax(3.6rem, 5rem));
+      gap: 0.4rem; align-items: center; justify-content: start;
+    }
+    .grade-papel .end-lin { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; color: var(--text-muted); padding-right: 0.4rem; font-size: 0.9rem; }
+    .grade-papel .cab { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+    .byte {
+      font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15rem; font-weight: 700; text-transform: uppercase;
+      text-align: center; width: 100%; min-height: 3rem; border-radius: 6px;
+      border: 2px dashed var(--ac-verde-3); background: var(--bg-card); color: var(--text-main);
+    }
+    .byte:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 1px; }
+    .byte.ok { border-style: solid; border-color: #7CB342; background: color-mix(in srgb, #8BC34A 18%, var(--bg-card)); }
+    .byte.erro { border-style: solid; border-color: var(--brand-orange); background: color-mix(in srgb, #EF692D 14%, var(--bg-card)); }
+    .grade-dupla { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.25rem; }
+    .grade-ro .byte { border-style: solid; background: var(--ac-verde-4); }
+    .grade-ro .byte.vazio { background: transparent; border-style: dashed; color: var(--text-muted); }
+    .resumo { margin-top: 0.75rem; font-weight: 700; min-height: 1.5em; }
+
+    .pergunta { padding: 0.8rem 0; border-bottom: 1px solid var(--border-color); }
+    .pergunta:last-child { border-bottom: none; }
+    .pergunta label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+    .pergunta .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    .pergunta .fb { font-size: 0.92rem; margin-top: 0.35rem; }
+    .desafio { color: var(--brand-orange); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.05em; }
+
+    .saida { background: var(--code-bg); border-radius: 10px; padding: 0.8rem 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92rem; white-space: pre; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <a href="#pratica" class="skip-link">Pular para a prática</a>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
+        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
+        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
+        <div class="brand-text">
+          <h1>Arquitetura de Computadores</h1>
+          <p>Práticas · Ciência da Computação</p>
+        </div>
+      </a>
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="anim-main" id="pratica">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">Práticas</a> › Memória de papel
+    </nav>
+
+    <span class="etiqueta">PRÁTICA · AULA 3</span>
+    <div class="anim-titulo">
+      <h2>Memória de papel</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Em dupla. Vocês são a memória do Gralha-16: guardem as últimas quatro altitudes do drone,
+      byte por byte, do jeito que um processador RISC-V guardaria. Nada é cronometrado; confiram cada etapa quando quiserem.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
+      <button type="button" class="pref-btn" id="bt-limpar">↺ Limpar tudo</button>
+    </div>
+
+    <section class="ac-card contexto" aria-label="O vetor">
+      <pre class="codigo" aria-label="Código em C"><span class="c">// altitudes do drone, em cm</span>
+<span class="k">int16_t</span> leituras[4] = {120, -100, 300, -1};
+<span class="c">// o vetor começa no endereço 0x1000</span></pre>
+      <div>
+        <p><strong>Regras do jogo</strong></p>
+        <ul style="margin-left:1.2rem">
+          <li><code>int16_t</code> ocupa <strong>2 bytes</strong> e usa <strong>complemento de 2</strong>.</li>
+          <li>Os elementos ficam um depois do outro, sem buracos.</li>
+          <li>O RISC-V é <strong>little-endian</strong>: o byte menos significativo fica no endereço menor.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ETAPA 1 -->
+    <section class="ac-card etapa" aria-labelledby="e1-tit">
+      <h3 id="e1-tit"><span class="n">1</span> Converter para hexadecimal (16 bits) <span class="status" id="e1-st"></span></h3>
+      <p class="instr">Escrevam cada valor com 4 dígitos hexadecimais. Para os negativos, usem complemento de 2. Se travarem, abram a dica.</p>
+      <table class="conv">
+        <thead><tr><th scope="col">Elemento</th><th scope="col">Decimal</th><th scope="col">Hexadecimal (16 bits)</th><th scope="col"><span class="sr-only">Dica</span></th></tr></thead>
+        <tbody id="e1-corpo"></tbody>
+      </table>
+      <div class="ac-controles" style="margin-top:0.8rem">
+        <button type="button" class="ac-btn primario" id="e1-conferir">Conferir etapa 1</button>
+      </div>
+      <p class="resumo" id="e1-res" aria-live="polite"></p>
+    </section>
+
+    <!-- ETAPA 2 -->
+    <section class="ac-card etapa" aria-labelledby="e2-tit">
+      <h3 id="e2-tit"><span class="n">2</span> Gravar na memória (little-endian) <span class="status" id="e2-st"></span></h3>
+      <p class="instr">Cada quadradinho é <strong>1 byte</strong> (2 dígitos hexa). Comecem em <code>0x1000</code>. Deixem em branco o que o vetor não usa.</p>
+      <div class="grade-papel" id="e2-grade" role="group" aria-label="Memória de 0x1000 a 0x100F"></div>
+      <div class="ac-controles" style="margin-top:0.8rem">
+        <button type="button" class="ac-btn primario" id="e2-conferir">Conferir etapa 2</button>
+        <button type="button" class="ac-btn" id="e2-comparar" disabled>Comparar com big-endian</button>
+      </div>
+      <p class="resumo" id="e2-res" aria-live="polite"></p>
+      <div id="e2-comp" hidden style="margin-top:0.8rem">
+        <div class="grade-dupla">
+          <div><p><strong>Little-endian</strong> (RISC-V, x86, a maioria dos ARM)</p><div class="grade-papel grade-ro" id="e2-le"></div></div>
+          <div><p><strong>Big-endian</strong> (o byte mais significativo primeiro)</p><div class="grade-papel grade-ro" id="e2-be"></div></div>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Os valores são os mesmos; só muda a ordem dos 2 bytes <em>dentro</em> de cada elemento. A ordem dos elementos no vetor não muda.</p>
+      </div>
+    </section>
+
+    <!-- ETAPA 3 -->
+    <section class="ac-card etapa" aria-labelledby="e3-tit">
+      <h3 id="e3-tit"><span class="n">3</span> Ler a memória <span class="status" id="e3-st"></span></h3>
+      <p class="instr">Usem a grade que vocês preencheram para responder.</p>
+      <div id="e3-perguntas"></div>
+    </section>
+
+    <!-- ETAPA 4 -->
+    <section class="ac-card etapa" aria-labelledby="e4-tit">
+      <h3 id="e4-tit"><span class="n">4</span> Extra: estourou! <span class="status" id="e4-st"></span></h3>
+      <pre class="codigo"><span class="k">int16_t</span> x = 32767;   <span class="c">// o maior int16_t</span>
+x = x + 1;</pre>
+      <div class="pergunta">
+        <label for="e4-in">Quanto vale <code>x</code> agora? (em decimal)</label>
+        <div class="linha">
+          <input class="campo" id="e4-in" inputmode="text" autocomplete="off" spellcheck="false">
+          <button type="button" class="ac-btn" id="e4-conferir">Conferir</button>
+          <span class="marca" id="e4-marca" aria-hidden="true"></span>
+        </div>
+        <div class="fb" id="e4-fb" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ETAPA 5 -->
+    <section class="ac-card etapa" aria-labelledby="e5-tit">
+      <h3 id="e5-tit"><span class="n">5</span> Conferir no computador</h3>
+      <p class="instr">No laboratório, compilem e rodem este programa (<code>gcc memoria.c -o memoria && ./memoria</code>). Ele mostra o endereço e o valor de cada byte do vetor.</p>
+      <pre class="codigo" id="e5-codigo"><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdint.h&gt;
+
+<span class="k">int</span> main(<span class="k">void</span>) {
+    <span class="k">int16_t</span> leituras[4] = {120, -100, 300, -1};
+    <span class="k">unsigned char</span> *p = (<span class="k">unsigned char</span> *) leituras;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 8; i++)
+        printf("%p  %02X\n", (<span class="k">void</span> *) (p + i), p[i]);
+    printf("leituras[2] esta em %p\n", (<span class="k">void</span> *) &amp;leituras[2]);
+    <span class="k">return</span> 0;
+}</pre>
+      <div class="ac-controles" style="margin-top:0.6rem">
+        <button type="button" class="ac-btn" id="e5-copiar">📋 Copiar o código</button>
+        <button type="button" class="ac-btn" id="e5-ver" aria-expanded="false" aria-controls="e5-saida-box">Ver uma saída de exemplo</button>
+        <span class="ac-dica" id="e5-copiado" aria-live="polite"></span>
+      </div>
+      <div id="e5-saida-box" hidden style="margin-top:0.8rem">
+        <div class="saida" id="e5-saida"></div>
+        <p class="ac-dica" style="margin-top:0.5rem">Os endereços reais serão outros (o sistema escolhe onde o vetor fica), mas os <strong>bytes</strong> e a distância entre os endereços devem bater com a grade de vocês. <code>leituras[2]</code> fica sempre 4 bytes depois do início.</p>
+      </div>
+    </section>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Duplas: uma pessoa converte, a outra grava; troquem na etapa 3.</li>
+        <li>A página aceita respostas com ou sem <code>0x</code> e em maiúsculas ou minúsculas.</li>
+        <li>Etapa 4: em C, <code>x + 1</code> é calculado como <code>int</code> (32768) e só depois volta para <code>int16_t</code>. Essa conversão é definida pela implementação; no gcc (x86 e RISC-V) o resultado é −32768. Bom gancho para falar de overflow.</li>
+        <li>O desafio da etapa 3 (ler bytes de dois elementos diferentes) mostra que a memória não sabe o que é cada byte: o significado vem de quem lê.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var BASE = 0x1000;
+    var VALORES = [120, -100, 300, -1];
+    var NBYTES = 16;
+
+    /* ---------- utilitários ---------- */
+    function hex(n, dig) { return (n >>> 0).toString(16).toUpperCase().padStart(dig, '0'); }
+    function u16(v) { return v & 0xFFFF; }
+    function s16(u) { return u >= 0x8000 ? u - 0x10000 : u; }
+    function lerHex(txt) {
+      var t = String(txt || '').trim().replace(/\s+/g, '').replace(/^0x/i, '');
+      if (t === '' || !/^[0-9a-f]+$/i.test(t)) return null;
+      return parseInt(t, 16);
+    }
+    function lerDec(txt) {
+      var t = String(txt || '').trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
+      if (!/^[-+]?\d+$/.test(t)) return null;
+      return parseInt(t, 10);
+    }
+    function marcar(input, marca, ok) {
+      input.classList.toggle('ok', ok); input.classList.toggle('erro', !ok);
+      input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (marca) { marca.textContent = ok ? '✓' : '✗'; marca.className = 'marca ' + (ok ? 'ok' : 'erro'); }
+    }
+    function limparMarca(input, marca) {
+      input.classList.remove('ok', 'erro'); input.removeAttribute('aria-invalid');
+      if (marca) { marca.textContent = ''; marca.className = 'marca'; }
+    }
+
+    /* bytes corretos em little-endian */
+    var BYTES_LE = [];
+    var BYTES_BE = [];
+    VALORES.forEach(function (v) {
+      var u = u16(v);
+      BYTES_LE.push(u & 0xFF, u >> 8);
+      BYTES_BE.push(u >> 8, u & 0xFF);
+    });
+
+    /* ---------- ETAPA 1 ---------- */
+    var corpo = document.getElementById('e1-corpo');
+    var e1 = VALORES.map(function (v, i) {
+      var tr = document.createElement('tr');
+      var id = 'e1-in-' + i;
+      tr.innerHTML =
+        '<td><code>leituras[' + i + ']</code></td>' +
+        '<td><code>' + v + '</code></td>' +
+        '<td><input class="campo" id="' + id + '" placeholder="0x...." autocomplete="off" spellcheck="false" aria-label="leituras[' + i + '] = ' + v + ' em hexadecimal"><span class="marca" aria-hidden="true"></span></td>' +
+        '<td><button type="button" class="btn-mini" aria-expanded="false">Dica</button></td>';
+      corpo.appendChild(tr);
+      var dicaTr = document.createElement('tr');
+      var u = u16(v);
+      var html;
+      if (v >= 0) {
+        html = '<p>' + v + ' é positivo: basta escrever em binário com 16 bits e agrupar de 4 em 4.</p>' +
+               '<p><code>' + v + ' = ' + u.toString(2).padStart(16, '0').replace(/(.{4})/g, '$1 ').trim() + '</code></p>';
+      } else {
+        var a = -v;
+        var inv = (~a) & 0xFFFF;
+        html = '<ol>' +
+          '<li>Escrevam ' + a + ' em 16 bits: <code>' + a.toString(2).padStart(16, '0').replace(/(.{4})/g, '$1 ').trim() + '</code></li>' +
+          '<li>Invertam todos os bits: <code>' + inv.toString(2).padStart(16, '0').replace(/(.{4})/g, '$1 ').trim() + '</code></li>' +
+          '<li>Somem 1 e agrupem de 4 em 4 para virar hexa.</li></ol>';
+      }
+      dicaTr.innerHTML = '<td colspan="4" style="border-bottom:none;padding-top:0"><div class="dica" hidden>' + html + '</div></td>';
+      corpo.appendChild(dicaTr);
+      var btn = tr.querySelector('button');
+      var dica = dicaTr.querySelector('.dica');
+      btn.addEventListener('click', function () {
+        dica.hidden = !dica.hidden;
+        btn.setAttribute('aria-expanded', dica.hidden ? 'false' : 'true');
+      });
+      var inp = tr.querySelector('input');
+      inp.addEventListener('input', function () { limparMarca(inp, tr.querySelector('.marca')); });
+      return { input: inp, marca: tr.querySelector('.marca'), certo: u, dica: dica, btn: btn };
+    });
+
+    document.getElementById('e1-conferir').addEventListener('click', function () {
+      var acertos = 0;
+      e1.forEach(function (c) {
+        var n = lerHex(c.input.value);
+        var ok = n !== null && n === c.certo && c.input.value.replace(/^0x/i, '').trim().length <= 4;
+        marcar(c.input, c.marca, ok);
+        if (ok) acertos++;
+      });
+      var res = document.getElementById('e1-res');
+      if (acertos === e1.length) {
+        res.textContent = '✓ Tudo certo! Agora passem para a memória.';
+        document.getElementById('e1-st').textContent = '✓ feita';
+      } else {
+        res.textContent = acertos + ' de ' + e1.length + ' certos. Revejam os marcados com ✗ (a dica mostra o passo a passo).';
+        document.getElementById('e1-st').textContent = '';
+      }
+    });
+
+    /* ---------- ETAPA 2 ---------- */
+    function montarGrade(el, editavel, bytes) {
+      el.innerHTML = '';
+      var vazio = document.createElement('span'); el.appendChild(vazio);
+      for (var c = 0; c < 4; c++) {
+        var h = document.createElement('span'); h.className = 'cab'; h.textContent = '+' + c; h.setAttribute('aria-hidden', 'true'); el.appendChild(h);
+      }
+      var cels = [];
+      for (var i = 0; i < NBYTES; i++) {
+        if (i % 4 === 0) {
+          var e = document.createElement('span'); e.className = 'end-lin'; e.textContent = '0x' + hex(BASE + i, 4); e.setAttribute('aria-hidden', 'true'); el.appendChild(e);
+        }
+        var cel;
+        if (editavel) {
+          cel = document.createElement('input');
+          cel.className = 'byte'; cel.maxLength = 2; cel.autocomplete = 'off'; cel.spellcheck = false;
+          cel.setAttribute('aria-label', 'byte no endereço 0x' + hex(BASE + i, 4));
+        } else {
+          cel = document.createElement('div');
+          cel.className = 'byte';
+          var b = bytes[i];
+          if (b === undefined) { cel.classList.add('vazio'); cel.textContent = '··'; }
+          else cel.textContent = hex(b, 2);
+          cel.setAttribute('aria-label', '0x' + hex(BASE + i, 4) + ': ' + (b === undefined ? 'livre' : hex(b, 2)));
+          cel.setAttribute('role', 'img');
+        }
+        el.appendChild(cel);
+        cels.push(cel);
+      }
+      return cels;
+    }
+
+    var e2 = montarGrade(document.getElementById('e2-grade'), true);
+    e2.forEach(function (cel, i) {
+      cel.addEventListener('input', function () { cel.classList.remove('ok', 'erro'); cel.removeAttribute('aria-invalid'); });
+      cel.addEventListener('keydown', function (ev) {
+        var alvo = null;
+        if (ev.key === 'ArrowRight' && cel.selectionStart === cel.value.length) alvo = i + 1;
+        else if (ev.key === 'ArrowLeft' && cel.selectionStart === 0) alvo = i - 1;
+        else if (ev.key === 'ArrowDown') alvo = i + 4;
+        else if (ev.key === 'ArrowUp') alvo = i - 4;
+        else if (ev.key === 'Enter') alvo = i + 1;
+        if (alvo !== null && alvo >= 0 && alvo < NBYTES) { ev.preventDefault(); e2[alvo].focus(); e2[alvo].select(); }
+      });
+    });
+
+    document.getElementById('e2-conferir').addEventListener('click', function () {
+      var acertos = 0, sobra = 0;
+      e2.forEach(function (cel, i) {
+        var t = cel.value.trim();
+        var ok;
+        if (i < BYTES_LE.length) {
+          var n = lerHex(t);
+          ok = n !== null && n === BYTES_LE[i] && t.replace(/^0x/i, '').length <= 2;
+        } else {
+          ok = t === '';
+          if (!ok) sobra++;
+        }
+        if (i < BYTES_LE.length || t !== '') {
+          cel.classList.toggle('ok', ok); cel.classList.toggle('erro', !ok);
+          cel.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        } else { cel.classList.remove('ok', 'erro'); }
+        if (ok && i < BYTES_LE.length) acertos++;
+      });
+      var res = document.getElementById('e2-res');
+      if (acertos === BYTES_LE.length && sobra === 0) {
+        res.textContent = '✓ Memória certinha! O vetor ocupa de 0x1000 a 0x1007.';
+        document.getElementById('e2-st').textContent = '✓ feita';
+        document.getElementById('e2-comparar').disabled = false;
+      } else {
+        var msg = acertos + ' de ' + BYTES_LE.length + ' bytes do vetor certos.';
+        if (sobra) msg += ' Há bytes preenchidos depois do fim do vetor.';
+        msg += ' Lembrem: em little-endian, o byte menos significativo vem primeiro.';
+        res.textContent = msg;
+        document.getElementById('e2-st').textContent = '';
+      }
+    });
+
+    montarGrade(document.getElementById('e2-le'), false, BYTES_LE);
+    montarGrade(document.getElementById('e2-be'), false, BYTES_BE);
+    document.getElementById('e2-comparar').addEventListener('click', function () {
+      var box = document.getElementById('e2-comp');
+      box.hidden = !box.hidden;
+    });
+
+    /* ---------- ETAPA 3 ---------- */
+    var PERGUNTAS = [
+      { txt: 'Em que endereço começa <code>leituras[2]</code>?', tipo: 'hex', certo: 0x1004, ph: '0x....',
+        exp: 'Base + 2 × 2 bytes = 0x1000 + 4 = <strong>0x1004</strong>.' },
+      { txt: 'Quantos bytes o vetor inteiro ocupa?', tipo: 'dec', certo: 8, ph: '',
+        exp: '4 elementos × 2 bytes = <strong>8 bytes</strong>.' },
+      { txt: 'Os bytes em <code>0x1002</code> e <code>0x1003</code>, lidos juntos como um <code>int16_t</code>, valem quanto? (em decimal)', tipo: 'dec', certo: -100, ph: '',
+        exp: 'Os bytes são 9C e FF. Em little-endian o número é <code>0xFF9C</code>; o bit mais alto é 1, então é negativo: <strong>−100</strong>.' },
+      { txt: '<span class="desafio">DESAFIO</span> E se lermos os bytes de <code>0x1003</code> e <code>0x1004</code> como um <code>int16_t</code>? (em decimal)', tipo: 'dec', certo: s16((BYTES_LE[4] << 8) | BYTES_LE[3]), ph: '',
+        exp: 'Os bytes são FF e 2C, então o número é <code>0x2CFF</code> = <strong>' + s16((BYTES_LE[4] << 8) | BYTES_LE[3]) + '</strong>. A memória não sabe onde termina cada elemento: quem lê decide.' }
+    ];
+    var caixa = document.getElementById('e3-perguntas');
+    var e3 = PERGUNTAS.map(function (p, i) {
+      var d = document.createElement('div');
+      d.className = 'pergunta';
+      var id = 'e3-in-' + i;
+      d.innerHTML = '<label for="' + id + '">' + (i + 1) + '. ' + p.txt + '</label>' +
+        '<div class="linha"><input class="campo" id="' + id + '" placeholder="' + p.ph + '" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="ac-btn">Conferir</button><span class="marca" aria-hidden="true"></span></div>' +
+        '<div class="fb" aria-live="polite"></div>';
+      caixa.appendChild(d);
+      var inp = d.querySelector('input'), mk = d.querySelector('.marca'), fb = d.querySelector('.fb');
+      var item = { ok: false };
+      function conferir() {
+        var n = p.tipo === 'hex' ? lerHex(inp.value) : lerDec(inp.value);
+        var ok = n !== null && n === p.certo;
+        marcar(inp, mk, ok);
+        item.ok = ok;
+        fb.innerHTML = ok ? '✓ Isso. ' + p.exp : '✗ Ainda não. Olhem de novo a grade da etapa 2.';
+        var todas = e3.every(function (x) { return x.ok; });
+        document.getElementById('e3-st').textContent = todas ? '✓ feita' : '';
+      }
+      d.querySelector('button').addEventListener('click', conferir);
+      inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); conferir(); } });
+      inp.addEventListener('input', function () { limparMarca(inp, mk); fb.textContent = ''; });
+      item.input = inp; item.marca = mk; item.fb = fb;
+      return item;
+    });
+
+    /* ---------- ETAPA 4 ---------- */
+    var e4in = document.getElementById('e4-in'), e4mk = document.getElementById('e4-marca'), e4fb = document.getElementById('e4-fb');
+    function conferir4() {
+      var n = lerDec(e4in.value);
+      var ok = n === -32768;
+      marcar(e4in, e4mk, ok);
+      e4fb.innerHTML = ok
+        ? '✓ Isso: <strong>−32768</strong>. Em bits, <code>0x7FFF + 1 = 0x8000</code>. O bit de sinal virou 1 e o número “deu a volta” para o menor valor possível.'
+        : '✗ Pensem em bits: 32767 é <code>0x7FFF</code> (0111 1111 1111 1111). O que acontece ao somar 1? Qual bit muda?';
+      document.getElementById('e4-st').textContent = ok ? '✓ feita' : '';
+    }
+    document.getElementById('e4-conferir').addEventListener('click', conferir4);
+    e4in.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); conferir4(); } });
+    e4in.addEventListener('input', function () { limparMarca(e4in, e4mk); e4fb.textContent = ''; });
+
+    /* ---------- ETAPA 5 ---------- */
+    /* endereço ilustrativo, como os que aparecem num Linux de 64 bits */
+    function endEx(i) { return '0x7ffc8a1e3b' + (0x40 + i).toString(16); }
+    var linhas = BYTES_LE.map(function (b, i) { return endEx(i) + '  ' + hex(b, 2); });
+    linhas.push('leituras[2] esta em ' + endEx(4));
+    document.getElementById('e5-saida').textContent = linhas.join('\n');
+    var btVer = document.getElementById('e5-ver');
+    btVer.addEventListener('click', function () {
+      var box = document.getElementById('e5-saida-box');
+      box.hidden = !box.hidden;
+      btVer.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+    });
+    document.getElementById('e5-copiar').addEventListener('click', function () {
+      var txt = document.getElementById('e5-codigo').textContent;
+      var aviso = document.getElementById('e5-copiado');
+      function ok() { aviso.textContent = 'Código copiado.'; }
+      function falha() { aviso.textContent = 'Não consegui copiar; selecione o código e use Ctrl+C.'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, falha);
+      else falha();
+    });
+
+    /* ---------- Limpar ---------- */
+    document.getElementById('bt-limpar').addEventListener('click', function () {
+      e1.forEach(function (c) { c.input.value = ''; limparMarca(c.input, c.marca); c.dica.hidden = true; c.btn.setAttribute('aria-expanded', 'false'); });
+      e2.forEach(function (c) { c.value = ''; c.classList.remove('ok', 'erro'); c.removeAttribute('aria-invalid'); });
+      e3.forEach(function (c) { c.input.value = ''; c.ok = false; limparMarca(c.input, c.marca); c.fb.textContent = ''; });
+      e4in.value = ''; limparMarca(e4in, e4mk); e4fb.textContent = '';
+      ['e1-res', 'e2-res', 'e1-st', 'e2-st', 'e3-st', 'e4-st'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+      document.getElementById('e2-comparar').disabled = true;
+      document.getElementById('e2-comp').hidden = true;
+      e1[0].input.focus();
+    });
+  })();
+  </script>
+</body>
+</html>

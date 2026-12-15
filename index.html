@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitetura de Computadores — Página Inicial</title>
+  <meta name="description" content="Animações e ferramentas de apoio da disciplina de Arquitetura de Computadores (IFC Videira).">
+  <link rel="icon" href="index_files/logotipo.png">
+  <link rel="stylesheet" href="css/basecoat.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <a href="#materiais" class="skip-link">Pular para o menu de materiais</a>
+
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="branding" aria-label="Página Inicial de Arquitetura de Computadores">
+        <img id="prof-logo" src="index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
+        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
+        <div class="brand-text">
+          <h1>Arquitetura de Computadores</h1>
+          <p>Disciplina · Ciência da Computação</p>
+        </div>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
+        <span id="theme-icon" aria-hidden="true">🌙</span>
+        <span id="theme-label">Escuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="conteudo-principal">
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="hero-container">
+        <span class="hero-tag">Ciência da Computação · IFC Videira</span>
+        <h2 id="hero-heading" class="hero-title">Bem-vindo(a) à disciplina de Arquitetura de Computadores</h2>
+        <p class="hero-desc">
+          Como um programa vira sinais elétricos: conjunto de instruções RISC-V, caminho de dados e controle,
+          pipeline e hierarquia de memória.
+        </p>
+        <div class="hero-topics" aria-label="Tópicos da disciplina">
+          <span class="topic-pill">Camadas de abstração</span>
+          <span class="topic-pill">Modelo de von Neumann</span>
+          <span class="topic-pill">RISC-V RV32I</span>
+          <span class="topic-pill">Caminho de dados e controle</span>
+          <span class="topic-pill">Pipeline</span>
+          <span class="topic-pill">Hierarquia de memória</span>
+        </div>
+        <a href="#materiais" class="btn-hero-action">
+          <span>Acessar materiais</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="main-content">
+      <section id="materiais" aria-labelledby="materiais-heading">
+        <div class="section-header">
+          <h2 id="materiais-heading" class="section-title"><span>Menu de Materiais</span></h2>
+          <p class="section-subtitle">Acesso rápido às ferramentas de apoio da disciplina</p>
+        </div>
+        <div class="cards-grid" role="list">
+          <a href="animacoes/index.html" class="material-card featured" role="listitem">
+            <span class="card-badge-novo">Novo</span>
+            <div>
+              <div class="card-top">
+                <span class="card-icon" aria-hidden="true">🎞️</span>
+                <div class="card-title-group">
+                  <h3 class="card-title">Animações</h3>
+                  <p class="card-desc">Animações interativas para ver, passo a passo, o que acontece dentro do computador.</p>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer" aria-hidden="true"><span>Explorar</span> →</div>
+          </a>
+          <a href="praticas/index.html" class="material-card" role="listitem">
+            <span class="card-badge-novo">Novo</span>
+            <div>
+              <div class="card-top">
+                <span class="card-icon" aria-hidden="true">✍️</span>
+                <div class="card-title-group">
+                  <h3 class="card-title">Práticas</h3>
+                  <p class="card-desc">Atividades em dupla para a aula, com conferência na hora.</p>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer" aria-hidden="true"><span>Praticar</span> →</div>
+          </a>
+        </div>
+      </section>
+
+      <section class="featured-games-box" aria-labelledby="destaque-heading">
+        <div class="section-header" style="margin-bottom: 0.5rem;">
+          <h2 id="destaque-heading" class="section-title">
+            <span aria-hidden="true">✨</span>
+            <span>Animações em destaque</span>
+          </h2>
+          <p class="section-subtitle">Para usar em aula ou para revisar em casa, no seu ritmo</p>
+        </div>
+        <div class="games-list">
+          <a href="animacoes/camadas-abstracao.html" class="game-item-card">
+            <div>
+              <div class="game-header">
+                <h3 class="game-name">Camadas de abstração</h3>
+                <span class="game-badge">Aula 1</span>
+              </div>
+              <p class="game-description" style="margin-top: 0.5rem;">
+                Monte a pilha da Aplicação até a Física e veja por que a ISA é o contrato entre software e hardware.
+              </p>
+            </div>
+            <div class="game-action"><span>Abrir animação</span><span aria-hidden="true">→</span></div>
+          </a>
+          <a href="animacoes/gargalo-von-neumann.html" class="game-item-card">
+            <div>
+              <div class="game-header">
+                <h3 class="game-name">Gargalo de von Neumann</h3>
+                <span class="game-badge">Aula 2</span>
+              </div>
+              <p class="game-description" style="margin-top: 0.5rem;">
+                Uma CPU rápida esperando um barramento estreito, e como a cache (a mesa de trabalho) diminui a espera.
+              </p>
+            </div>
+            <div class="game-action"><span>Abrir animação</span><span aria-hidden="true">→</span></div>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+</body>
+</html>

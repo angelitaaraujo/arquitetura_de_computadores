@@ -1,0 +1,35 @@
+# Repositório arquitetura_de_computadores
+
+Site didático de Arquitetura de Computadores. HTML + CSS + JS puro, publicado no
+GitHub Pages a partir da raiz da branch `main`. Sem build, sem npm, sem framework.
+Todo caminho é relativo.
+
+## Mapa das pastas
+
+- `index.html` — página inicial.
+- `animacoes/` — uma página autônoma por animação, mais `animacoes/index.html`.
+- `praticas/` — práticas de aula (páginas autônomas), mais `praticas/index.html`.
+- `css/basecoat.css`, `css/styles.css` — base copiada do site de Sistemas Operacionais (não editar).
+- `css/animacoes.css` — estilos compartilhados das animações (cores do modelo de slides “Quadrados”).
+- `js/tema.js` — tema claro/escuro, “sem movimento” e “letra maior”.
+- `index_files/` — logotipo.
+
+## Animação nova
+
+- Arquivo novo em `animacoes/<slug>.html`, copiando o `<head>`, o cabeçalho e o rodapé de uma animação existente.
+- CSS específico em `<style>` na própria página; o que for comum vai para `css/animacoes.css`.
+- JavaScript no fim do `<body>`, numa IIFE com `'use strict'`.
+- Adicionar o cartão em `animacoes/index.html` (e em destaque no `index.html`, se for o caso).
+
+## Regras de acessibilidade (turma com TEA, TDAH e AEE)
+
+- Nada avança sozinho sem a pessoa pedir; sempre ter “um passo” e “recomeçar”.
+- Teclado: setas e Page Up/Down; foco visível; `aria-live` na explicação.
+- Respeitar `html.sem-movimento` e `prefers-reduced-motion`.
+- Não depender só de cor (forma ou texto junto).
+- Sem som, sem pisca-pisca contínuo.
+
+## Conteúdo
+
+- ISA da disciplina: RISC-V RV32I. Conferir fatos e codificações antes de publicar.
+- Não publicar material de avaliação nem gabaritos neste repositório (ele é público).
