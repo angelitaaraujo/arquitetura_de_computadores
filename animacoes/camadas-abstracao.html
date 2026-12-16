@@ -185,7 +185,7 @@
       <div class="ac-controles">
         <button type="button" class="ac-btn primario" id="bt-proxima">Próxima camada <span aria-hidden="true">→</span></button>
         <button type="button" class="ac-btn" id="bt-voltar"><span aria-hidden="true">←</span> Voltar</button>
-        <button type="button" class="ac-btn" id="bt-tudo">Mostrar tudo</button>
+        <button type="button" class="ac-btn" id="bt-tudo" aria-pressed="false">👁 Mostrar tudo</button>
         <button type="button" class="ac-btn" id="bt-reiniciar">↺ Recomeçar</button>
         <label class="ordem">Ordem:
           <select id="sel-ordem">
@@ -197,7 +197,7 @@
       <p class="ac-dica" style="margin-top:0.6rem">
         <span class="ac-progresso" id="progresso">0 de 10 camadas</span> ·
         Teclado: <span class="ac-tecla">→</span> próxima, <span class="ac-tecla">←</span> voltar,
-        <span class="ac-tecla">Home</span> recomeçar, <span class="ac-tecla">End</span> mostrar tudo.
+        <span class="ac-tecla">Home</span> recomeçar, <span class="ac-tecla">End</span> mostrar ou ocultar tudo.
         Clique numa camada já montada para reler a explicação.
       </p>
     </section>
@@ -315,6 +315,7 @@
     var btProx = document.getElementById('bt-proxima');
     var btVolta = document.getElementById('bt-voltar');
     var selOrdem = document.getElementById('sel-ordem');
+    var btTudo = document.getElementById('bt-tudo');
 
     var els = CAMADAS.map(function (c, i) {
       var b = document.createElement('button');
@@ -375,6 +376,8 @@
       btProx.disabled = passos >= N;
       btVolta.disabled = passos <= 0;
       final.hidden = passos < N;
+      btTudo.innerHTML = passos >= N ? '🙈 Ocultar tudo' : '👁 Mostrar tudo';
+      btTudo.setAttribute('aria-pressed', passos >= N ? 'true' : 'false');
 
       if (anunciar) {
         if (passos === 0) {
@@ -395,12 +398,16 @@
     }
     function proxima() { if (passos < N) { passos++; desenhar(true); somCamada(); } }
     function voltar() { if (passos > 0) { passos--; desenhar(true); if (window.AC && AC.som) AC.som.voltar(); } }
-    function tudo() { passos = N; desenhar(true); if (window.AC && AC.som) AC.som.fim(); }
+    /* Alterna: mostra todas as camadas ou volta a pilha vazia. */
+    function tudo() {
+      if (passos >= N) { recomecar(); if (window.AC && AC.som) AC.som.voltar(); return; }
+      passos = N; desenhar(true); if (window.AC && AC.som) AC.som.fim();
+    }
     function recomecar() { passos = 0; desenhar(true); }
 
     btProx.addEventListener('click', proxima);
     btVolta.addEventListener('click', voltar);
-    document.getElementById('bt-tudo').addEventListener('click', tudo);
+    btTudo.addEventListener('click', tudo);
     document.getElementById('bt-reiniciar').addEventListener('click', recomecar);
     selOrdem.addEventListener('change', recomecar);
 
