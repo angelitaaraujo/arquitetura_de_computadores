@@ -7,7 +7,8 @@
   var KEY_MOV = 'ac-sem-movimento';
   var KEY_SOM = 'ac-som';
   var KEY_ZOOM = 'ac-zoom';
-  var ZOOMS = [100, 115, 130, 150];   /* 4 níveis; o primeiro é o tamanho normal */
+  var ZOOMS = [50, 75, 100, 125, 150];   /* de 50% a 150%; 100% é o tamanho normal */
+  var NORMAL = ZOOMS.indexOf(100);
 
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* modo privado */ } }
@@ -50,8 +51,9 @@
   }
   window.AC.semMovimento = function () { return root.classList.contains('sem-movimento'); };
 
-  /* ---------- Zoom (4 níveis) ---------- */
-  var nivelZoom = Math.max(0, ZOOMS.indexOf(Number(ler(KEY_ZOOM))));
+  /* ---------- Zoom (50% a 150%) ---------- */
+  var nivelZoom = ZOOMS.indexOf(Number(ler(KEY_ZOOM)));
+  if (nivelZoom < 0) nivelZoom = NORMAL;
   function aplicarZoom(n) {
     nivelZoom = Math.min(ZOOMS.length - 1, Math.max(0, n));
     var z = ZOOMS[nivelZoom];
@@ -138,6 +140,6 @@
     var zm = $('zoom-mais'), zn = $('zoom-menos'), zr = $('zoom-reset');
     if (zm) zm.addEventListener('click', function () { aplicarZoom(nivelZoom + 1); });
     if (zn) zn.addEventListener('click', function () { aplicarZoom(nivelZoom - 1); });
-    if (zr) zr.addEventListener('click', function () { aplicarZoom(0); });
+    if (zr) zr.addEventListener('click', function () { aplicarZoom(NORMAL); });
   });
 })();

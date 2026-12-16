@@ -16,5 +16,5 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 ## Acessibilidade
 
 Todas as animações avançam só quando a pessoa pede, funcionam pelo teclado
-(setas, Page Up/Down para passador de slides), têm “sem movimento”, zoom com 4 níveis (− e +) e som que pode ser desligado,
+(setas, Page Up/Down para passador de slides), têm “sem movimento”, zoom de 50% a 150% (− e +) e som que pode ser desligado,
 e não dependem só da cor (instrução = quadrado, dado = círculo).
