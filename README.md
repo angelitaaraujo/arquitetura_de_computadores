@@ -10,7 +10,7 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 | Página | Aula | O que mostra |
 |---|---|---|
 | `animacoes/camadas-abstracao.html` | 1 | As 10 camadas, da Aplicação à Física; a ISA como contrato |
-| `animacoes/gargalo-von-neumann.html` | 2 | CPU esperando o barramento; cache como mesa de trabalho |
+| `animacoes/gargalo-von-neumann.html` | 2 | CPU esperando o barramento; cache como bancada da cozinha |
 | `praticas/memoria-de-papel.html` | 3 | Prática em dupla: complemento de 2, little-endian, endereços de vetor |
 
 ## Acessibilidade

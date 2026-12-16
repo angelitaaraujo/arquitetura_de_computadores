@@ -216,7 +216,7 @@
     </div>
     <p class="anim-sub">
       Instruções e dados moram na mesma memória e passam pelo mesmo barramento, um item por vez.
-      A CPU é rápida, mas passa boa parte do tempo esperando. Depois, veja como a cache ajuda.
+      A CPU é rápida, mas passa boa parte do tempo esperando. Na cozinha: o cozinheiro é rápido, mas cada passo da receita e cada ingrediente vêm da despensa pelo mesmo corredor. Depois, veja como a bancada (cache) ajuda.
     </p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
@@ -275,7 +275,7 @@
 
     <div class="abas" role="tablist" aria-label="Partes da animação">
       <button type="button" class="aba" role="tab" id="aba-1" aria-controls="painel-1" aria-selected="true">1. O gargalo</button>
-      <button type="button" class="aba" role="tab" id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: mesa, estante e biblioteca</button>
+      <button type="button" class="aba" role="tab" id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: bancada, câmara fria e fornecedor</button>
     </div>
 
     <!-- ===================== ABA 1 ===================== -->
@@ -354,7 +354,7 @@
 
       <div class="ac-explica" id="g-explica" aria-live="polite" style="margin-top:1rem">
         <h3>Um programa de 4 instruções</h3>
-        <p>O drone lê a altitude e a altitude-alvo, calcula o erro e guarda o resultado. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>
+        <p>A cozinha lê quantos ovos há no estoque (OVOS) e quantos o pedido usa (PEDIDO), calcula a sobra e guarda o resultado em SOBRA. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>
       </div>
       <div class="ac-destaque" id="g-final" hidden style="margin-top:1rem"></div>
     </section>
@@ -363,23 +363,23 @@
     <section class="aba-painel" role="tabpanel" id="painel-2" aria-labelledby="aba-2" tabindex="-1" hidden>
       <div class="analogia">
         <div class="nivel mesa">
-          <h3>📒 Mesa</h3>
+          <h3>🔪 Bancada</h3>
           <div class="eh">= cache</div>
-          <p>Pequena, mas está ao alcance da mão. Guardamos aqui o que estamos usando agora.</p>
+          <p>Pequena, mas fica ao lado do fogão. O cozinheiro deixa aqui o que está usando agora.</p>
           <span class="custo">1 ciclo</span>
-          <div class="slots" id="c-slots" role="list" aria-label="Conteúdo da mesa (cache)"></div>
+          <div class="slots" id="c-slots" role="list" aria-label="Conteúdo da bancada (cache)"></div>
         </div>
         <div class="nivel estante">
-          <h3>🗄️ Estante</h3>
+          <h3>🧊 Câmara fria</h3>
           <div class="eh">= memória principal</div>
-          <p>Cabe muito mais, mas é preciso levantar e ir buscar.</p>
+          <p>Cabe muito mais, mas é preciso largar o fogão e ir até o fundo da cozinha.</p>
           <span class="custo">10 ciclos</span>
           <div class="estante-mem" id="c-mem" aria-hidden="true"></div>
         </div>
         <div class="nivel biblioteca">
-          <h3>🏛️ Biblioteca</h3>
+          <h3>🚚 Fornecedor</h3>
           <div class="eh">= armazenamento (SSD ou disco)</div>
-          <p>Cabe tudo, mas fica do outro lado da cidade. O programa veio de lá quando foi aberto; nesta simulação ele já está na estante.</p>
+          <p>Tem de tudo, mas a entrega vem de fora da cidade. O programa veio de lá quando foi aberto; nesta simulação ele já está na câmara fria.</p>
           <span class="custo">milhares de ciclos ou mais</span>
         </div>
       </div>
@@ -391,7 +391,7 @@
           <button type="button" class="ac-btn" id="c-reset">↺ Recomeçar</button>
         </div>
         <div class="ajustes">
-          <label>Lugares na mesa
+          <label>Lugares na bancada
             <select id="c-tam">
               <option value="4">4</option>
               <option value="8" selected>8</option>
@@ -406,8 +406,8 @@
           </label>
         </div>
         <p class="ac-dica" style="margin-top:0.4rem">
-          O mesmo programa roda 3 vezes seguidas (um laço). Cada pedido olha primeiro a mesa.
-          Se está lá, é um <strong>acerto</strong> (1 ciclo). Se não está, é uma <strong>falta</strong>: olha a mesa (1) + busca na estante (10) e deixa uma cópia na mesa.
+          O mesmo programa roda 3 vezes seguidas (um laço). Cada pedido olha primeiro a bancada.
+          Se está lá, é um <strong>acerto</strong> (1 ciclo). Se não está, é uma <strong>falta</strong>: olha a bancada (1) + busca na câmara fria (10) e deixa uma cópia na bancada.
           Teclado: <span class="ac-tecla">→</span> um pedido, <span class="ac-tecla">P</span> executar ou pausar.
         </p>
 
@@ -434,8 +434,8 @@
         <li>Parte 1: rode com 1 ciclo por acesso e depois com 8. Pergunte: dobrar a velocidade da CPU resolveria? (Não: quase todo o tempo é espera.)</li>
         <li>Clock: antes de rodar, peça que batam palmas num ritmo constante; cada palma é um ciclo. A CPU só faz algo útil nas palmas verdes.</li>
         <li>Os números são didáticos. Num computador real, buscar na memória principal pode custar dezenas a centenas de ciclos.</li>
-        <li>Parte 2: rode com 8 lugares (o laço cabe na mesa) e depois com 4. Com 4 lugares, o laço não cabe e tudo vira falta: a cache só ajuda quando o que se repete cabe nela.</li>
-        <li>Ligação com o projeto: o Gralha-16 lê sensores da memória (ALT, ALT_ALVO) a cada volta do laço de controle.</li>
+        <li>Parte 2: rode com 8 lugares (o laço cabe na bancada) e depois com 4. Com 4 lugares, o laço não cabe e tudo vira falta: a cache só ajuda quando o que se repete cabe nela.</li>
+        <li>Analogia da disciplina: cozinheiro = CPU, despensa/câmara fria = memória, corredor = barramento, bancada = cache, fornecedor = disco. Onde a analogia falha: na cache real quem decide o que fica na bancada é o hardware, por uma regra fixa (aqui, sai quem chegou primeiro).</li>
       </ul>
     </details>
   </main>
@@ -456,9 +456,9 @@
     /* Instruções e dados misturados de propósito: é a mesma memória. */
     var MEM = [
       { t: 'i', rot: 'lw a0' },   { t: 'i', rot: 'lw a1' },   { t: 'i', rot: 'sub' },     { t: 'i', rot: 'sw a2' },
-      { t: 'd', rot: 'ALT', v: 12 }, { t: 'd', rot: 'ALVO', v: 10 }, { t: 'd', rot: 'ERRO', v: 0 }, { t: 'd', rot: 'VEL', v: 5 },
-      { t: 'i', rot: 'addi' },    { t: 'd', rot: 'BAT', v: 80 }, { t: 'i', rot: 'beq' },     { t: 'd', rot: 'FOCO', v: 1 },
-      { t: 'i', rot: 'jal' },     { t: 'd', rot: 'PWM', v: 0 },  { t: 'i', rot: 'slli' },    { t: 'd', rot: 'STATUS', v: 0 }
+      { t: 'd', rot: 'OVOS', v: 12 }, { t: 'd', rot: 'PEDIDO', v: 10 }, { t: 'd', rot: 'SOBRA', v: 0 }, { t: 'd', rot: 'PRECO', v: 5 },
+      { t: 'i', rot: 'addi' },    { t: 'd', rot: 'MESAS', v: 8 }, { t: 'i', rot: 'beq' },     { t: 'd', rot: 'TAXA', v: 10 },
+      { t: 'i', rot: 'jal' },     { t: 'd', rot: 'CAIXA', v: 0 },  { t: 'i', rot: 'slli' },    { t: 'd', rot: 'TEMP', v: 4 }
     ];
 
     function montarGrade(el, comFoco) {
@@ -478,10 +478,10 @@
        PARTE 1 — o gargalo
        ====================================================== */
     var PROGRAMA = [
-      { pc: 0, asm: 'lw a0, ALT',      dado: { end: 4, dir: 'le' },  faz: function (r) { r.a0 = MEM[4].v; } },
-      { pc: 1, asm: 'lw a1, ALVO',     dado: { end: 5, dir: 'le' },  faz: function (r) { r.a1 = MEM[5].v; } },
+      { pc: 0, asm: 'lw a0, OVOS',     dado: { end: 4, dir: 'le' },  faz: function (r) { r.a0 = MEM[4].v; } },
+      { pc: 1, asm: 'lw a1, PEDIDO',   dado: { end: 5, dir: 'le' },  faz: function (r) { r.a1 = MEM[5].v; } },
       { pc: 2, asm: 'sub a2, a0, a1',  dado: null,                    faz: function (r) { r.a2 = r.a0 - r.a1; } },
-      { pc: 3, asm: 'sw a2, ERRO',     dado: { end: 6, dir: 'esc' }, faz: function (r) { } }
+      { pc: 3, asm: 'sw a2, SOBRA',    dado: { end: 6, dir: 'esc' }, faz: function (r) { } }
     ];
 
     var g = {
@@ -532,7 +532,7 @@
       g.play.disabled = false;
       gNumeros();
       g.regs.textContent = 'a0=0 a1=0 a2=0';
-      g.explica.innerHTML = '<h3>Um programa de 4 instruções</h3><p>O drone lê a altitude (ALT) e a altitude-alvo (ALVO), calcula o erro e guarda o resultado em ERRO. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>';
+      g.explica.innerHTML = '<h3>Um programa de 4 instruções</h3><p>A cozinha lê quantos ovos há no estoque (OVOS) e quantos o pedido usa (PEDIDO), calcula a sobra e guarda o resultado em SOBRA. Clique em <strong>Executar</strong> ou avance <strong>um ciclo</strong> por vez.</p>';
     }
 
     function gNumeros() {
@@ -546,7 +546,7 @@
       var ins = PROGRAMA[fa.ins];
       if (fa.tipo === 'busca') return '<h3>Buscando a instrução ' + (fa.ins + 1) + '</h3><p>A CPU pede o endereço ' + fa.end + ' e <strong>espera</strong> ' + gs.L + ' ciclo(s) a instrução <code>' + ins.asm + '</code> atravessar o barramento.</p>';
       if (fa.tipo === 'le') return '<h3>Buscando um dado</h3><p><code>' + ins.asm + '</code> precisa do dado ' + MEM[fa.end].rot + '. Ele vem pelo <strong>mesmo barramento</strong>, então a CPU espera de novo.</p>';
-      if (fa.tipo === 'esc') return '<h3>Guardando o resultado</h3><p><code>' + ins.asm + '</code> envia o erro para a memória. O barramento fica ocupado e nada mais passa.</p>';
+      if (fa.tipo === 'esc') return '<h3>Guardando o resultado</h3><p><code>' + ins.asm + '</code> envia a sobra para a memória. O barramento fica ocupado e nada mais passa.</p>';
       return '<h3>Executando</h3><p><code>' + ins.asm + '</code> leva só <strong>1 ciclo</strong>. Este é o único momento em que a CPU trabalha.</p>';
     }
 
@@ -613,7 +613,7 @@
         if (window.AC && AC.som) setTimeout(AC.som.fim, 150);
         g.mem.forEach(function (c) { c.classList.remove('ativa'); });
         var pct = Math.round(100 * gs.esp / gs.total);
-        g.explica.innerHTML = '<h3>Fim do programa</h3><p>ERRO = ' + gs.r.a2 + '. Foram ' + gs.total + ' ciclos: a CPU trabalhou em ' + gs.trab + ' e esperou em ' + gs.esp + '.</p>';
+        g.explica.innerHTML = '<h3>Fim do programa</h3><p>SOBRA = ' + gs.r.a2 + '. Foram ' + gs.total + ' ciclos: a CPU trabalhou em ' + gs.trab + ' e esperou em ' + gs.esp + '.</p>';
         g.final.innerHTML = 'A CPU ficou <strong>' + pct + '% do tempo esperando</strong>. Como instruções e dados disputam o mesmo barramento, uma CPU mais rápida quase não ajudaria: com um clock duas vezes mais rápido, a memória continua igual e cada acesso passa a custar o <strong>dobro de ciclos</strong> de espera. Esse é o <strong>gargalo de von Neumann</strong>.';
         g.final.hidden = false;
       }
@@ -638,7 +638,7 @@
     g.vel.addEventListener('change', function () { if (g.timer) { gPausar(); gPlay(); } });
 
     /* ======================================================
-       PARTE 2 — cache (mesa, estante, biblioteca)
+       PARTE 2 — cache (bancada, câmara fria, fornecedor)
        ====================================================== */
     var VOLTAS = 3;
     var CUSTO_MESA = 1, CUSTO_ESTANTE = 10;
@@ -740,7 +740,7 @@
         chips[cs.k].classList.add('hit');
         c.mem.forEach(function (el) { el.classList.remove('ativa'); });
         c.msg.className = 'resultado-msg hit';
-        c.msg.textContent = 'Acerto: ' + MEM[end].rot + ' já estava na mesa. 1 ciclo.';
+        c.msg.textContent = 'Acerto: ' + MEM[end].rot + ' já estava na bancada. 1 ciclo.';
         cDesenharMesa(end);
       } else {
         cs.miss++; cs.tCom += CUSTO_MESA + CUSTO_ESTANTE;
@@ -750,11 +750,11 @@
         var saiu = '';
         if (cs.mesa.length >= cs.tam) {           /* mesa cheia: sai quem chegou primeiro (FIFO) */
           var velho = cs.mesa.shift();
-          saiu = ' A mesa estava cheia, então ' + MEM[velho].rot + ' voltou para a estante.';
+          saiu = ' A bancada estava cheia, então ' + MEM[velho].rot + ' voltou para a câmara fria.';
         }
         cs.mesa.push(end);
         c.msg.className = 'resultado-msg miss';
-        c.msg.textContent = 'Falta: ' + MEM[end].rot + ' não estava na mesa. Busca na estante, 11 ciclos.' + saiu;
+        c.msg.textContent = 'Falta: ' + MEM[end].rot + ' não estava na bancada. Busca na câmara fria, 11 ciclos.' + saiu;
         cDesenharMesa(-1);
       }
       cs.k++;
@@ -767,9 +767,9 @@
         var ganho = cs.tSem / cs.tCom;
         var txt;
         if (cs.tCom < cs.tSem) {
-          txt = 'Com a cache, os acessos levaram <strong>' + cs.tCom + ' ciclos</strong> em vez de ' + cs.tSem + ' (cerca de ' + ganho.toFixed(1).replace('.', ',') + ' vezes mais rápido). Só a primeira volta do laço pagou a ida à estante: o programa repete as mesmas instruções e dados (<strong>localidade</strong>).';
+          txt = 'Com a cache, os acessos levaram <strong>' + cs.tCom + ' ciclos</strong> em vez de ' + cs.tSem + ' (cerca de ' + ganho.toFixed(1).replace('.', ',') + ' vezes mais rápido). Só a primeira volta do laço pagou a ida à câmara fria: o programa repete as mesmas instruções e dados (<strong>localidade</strong>).';
         } else {
-          txt = 'Com só ' + cs.tam + ' lugares, o laço não cabe na mesa: cada item sai antes de ser usado de novo e <strong>tudo vira falta</strong>. Foram ' + cs.tCom + ' ciclos, mais que os ' + cs.tSem + ' sem cache. A cache só ajuda quando o que se repete cabe nela.';
+          txt = 'Com só ' + cs.tam + ' lugares, o laço não cabe na bancada: cada item sai antes de ser usado de novo e <strong>tudo vira falta</strong>. Foram ' + cs.tCom + ' ciclos, mais que os ' + cs.tSem + ' sem cache. A cache só ajuda quando o que se repete cabe nela.';
         }
         c.final.innerHTML = txt;
         c.final.hidden = false;
