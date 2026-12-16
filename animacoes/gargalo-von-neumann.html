@@ -109,6 +109,11 @@
 
     .linha-tempo { margin-top: 1rem; }
     .linha-tempo .tit { font-weight: 700; margin-bottom: 0.35rem; }
+    .clock-tit { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+    .clock { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--brand-green); }
+    html.dark .clock { color: #9bc0ae; }
+    .clock-led { width: 12px; height: 12px; border-radius: 50%; background: var(--ac-verde-3); transition: background-color 0.12s ease; }
+    .clock-led.on { background: var(--brand-orange); }
     .ciclos { display: flex; flex-wrap: wrap; gap: 3px; min-height: 16px; }
     .ciclos span { width: 14px; height: 14px; border-radius: 2px; }
     .ciclos .t { background: #8BC34A; }
@@ -233,6 +238,10 @@
           Instruções e dados ficam na <em>mesma memória</em>, no mesmo formato binário. É o que permite carregar um programa novo sem religar o hardware.
         </div>
         <div class="theory-card">
+          <strong>Ciclo de clock</strong>
+          O <em>clock</em> é um sinal que alterna entre 0 e 1 num ritmo constante, como um metrônomo. Cada repetição é um <em>ciclo</em>; a cada ciclo os registradores guardam novos valores. A <em>frequência</em> conta ciclos por segundo: 3 GHz = 3 bilhões de ciclos por segundo, cerca de 0,33 ns cada.
+        </div>
+        <div class="theory-card">
           <strong>Ciclo de instrução</strong>
           <em>Busca</em> a instrução no endereço do PC, <em>decodifica</em>, <em>executa</em> e, se precisar, lê ou escreve um dado na memória. Depois o PC avança.
         </div>
@@ -283,6 +292,7 @@
           </label>
         </div>
         <p class="ac-dica" id="g-lat-ajuda" style="margin-top:0.4rem">
+          <strong>Ciclo de clock</strong> é uma “batida” do relógio do processador: tudo na CPU anda no ritmo dessas batidas.
           A CPU executa uma instrução em 1 ciclo. Buscar algo na memória leva os ciclos escolhidos acima.
           Teclado: <span class="ac-tecla">→</span> um ciclo, <span class="ac-tecla">P</span> executar ou pausar.
         </p>
@@ -322,7 +332,10 @@
         </div>
 
         <div class="linha-tempo">
-          <div class="tit">Linha do tempo (um quadradinho por ciclo)</div>
+          <div class="tit clock-tit">
+            <span>Linha do tempo (um quadradinho = um ciclo de clock)</span>
+            <span class="clock" aria-hidden="true"><svg viewBox="0 0 64 16" width="64" height="16"><path d="M0 14 H8 V2 H24 V14 H40 V2 H56 V14 H64" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="clock-led" id="g-clock"></span> clock</span>
+          </div>
           <div class="ciclos" id="g-ciclos" aria-hidden="true"></div>
           <div class="legenda" style="justify-content:flex-start">
             <span><i style="background:#8BC34A;border-radius:2px"></i>trabalhando</span>
@@ -411,6 +424,7 @@
       <summary>Para usar em aula</summary>
       <ul>
         <li>Parte 1: rode com 1 ciclo por acesso e depois com 8. Pergunte: dobrar a velocidade da CPU resolveria? (Não: quase todo o tempo é espera.)</li>
+        <li>Clock: antes de rodar, peça que batam palmas num ritmo constante; cada palma é um ciclo. A CPU só faz algo útil nas palmas verdes.</li>
         <li>Os números são didáticos. Num computador real, buscar na memória principal pode custar dezenas a centenas de ciclos.</li>
         <li>Parte 2: rode com 8 lugares (o laço cabe na mesa) e depois com 4. Com 4 lugares, o laço não cabe e tudo vira falta: a cache só ajuda quando o que se repete cabe nela.</li>
         <li>Ligação com o projeto: o Gralha-16 lê sensores da memória (ALT, ALT_ALVO) a cada volta do laço de controle.</li>
@@ -534,6 +548,8 @@
       var inicio = gs.dentro === 0;
       gs.dentro++;
       gs.total++;
+      var led = document.getElementById('g-clock');
+      led.classList.add('on'); setTimeout(function () { led.classList.remove('on'); }, 160);
 
       var q = document.createElement('span');
       if (fa.tipo === 'exec') {
