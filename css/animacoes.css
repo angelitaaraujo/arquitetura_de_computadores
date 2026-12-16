@@ -318,3 +318,6 @@ html.dark .futuristic-header { background: linear-gradient(135deg, #1b2621 0%, #
 .zoom-group .btn-icon { border-radius: 0; margin-left: -1px; }
 .zoom-group .btn-icon:first-child { border-radius: 8px 0 0 8px; margin-left: 0; font-size: 1.1rem; min-width: 2.4rem; justify-content: center; }
 .zoom-group .btn-icon:last-child { border-radius: 0 8px 8px 0; font-size: 1.1rem; min-width: 2.4rem; justify-content: center; }
+
+/* Em telas pequenas o cabeçalho ocupa muito espaço: deixa de ser fixo. */
+@media (max-width: 700px) { .futuristic-header { position: static; } }

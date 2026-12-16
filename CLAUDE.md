@@ -30,7 +30,7 @@ Todo caminho é relativo.
 - Teclado: setas e Page Up/Down; foco visível; `aria-live` na explicação.
 - Respeitar `html.sem-movimento` e `prefers-reduced-motion`.
 - Não depender só de cor (forma ou texto junto).
-- Sem som, sem pisca-pisca contínuo.
+- Sem som contínuo, sem pisca-pisca contínuo; o som sempre pode ser desligado.
 
 ## Conteúdo
 
