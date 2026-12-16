@@ -21,7 +21,7 @@ Todo caminho é relativo.
 - JavaScript no fim do `<body>`, numa IIFE com `'use strict'`.
 - Cabeçalho `futuristic-header` (título com emoji + `brand-badge` da aula) e, à direita: ← Voltar (para o índice da pasta), 🔊 Som, zoom − 🔍 + (clicar em 🔍 volta a 100%) e 🌓 Tema. Copiar de uma página existente.
 - Som: usar `AC.som` (passo, certo, errado, fim, tique...) nos eventos da página; nunca som contínuo.
-- Toda animação e prática tem `<details class="theory-details" open>` com "📖 Teoria em resumo" (cartões `theory-card`), logo após a barra de preferências, como nos jogos do site de SO.
+- Toda animação e prática tem `<details class="theory-details">` (sempre COLAPSADO, sem `open`) com "📖 Teoria em resumo" (cartões `theory-card`), logo após a barra de preferências, como nos jogos do site de SO.
 - Adicionar o cartão em `animacoes/index.html` (e em destaque no `index.html`, se for o caso).
 
 ## Regras de acessibilidade (turma com TEA, TDAH e AEE)
