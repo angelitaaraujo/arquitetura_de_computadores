@@ -146,6 +146,40 @@
       <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
     </div>
 
+    <details class="theory-details" open>
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (camadas de abstração)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Abstração</strong>
+          Esconder detalhes para lidar com a complexidade. Cada camada usa os serviços da camada de baixo e oferece serviços mais simples à camada de cima.
+        </div>
+        <div class="theory-card">
+          <strong>Software e hardware</strong>
+          Da <em>Aplicação</em> ao <em>código de máquina</em>, as camadas são software (texto e números). Da <em>microarquitetura</em> à <em>física</em>, são circuitos reais.
+        </div>
+        <div class="theory-card">
+          <strong>Tradução: compilador e montador</strong>
+          O <em>compilador</em> traduz C para assembly; o <em>montador</em> traduz cada linha de assembly para uma instrução binária (no RV32I, 32 bits).
+        </div>
+        <div class="theory-card">
+          <strong>ISA: o contrato</strong>
+          A <em>Arquitetura do Conjunto de Instruções</em> define o que o programador enxerga: instruções, registradores, tipos de dados, formatos e modos de endereçamento. Na disciplina: RISC-V RV32I.
+        </div>
+        <div class="theory-card">
+          <strong>Arquitetura × organização</strong>
+          <em>Arquitetura</em> é o que a máquina faz (a ISA). <em>Organização</em> (microarquitetura) é como ela faz: caminho de dados, controle, pipeline, cache. A mesma ISA pode ter várias organizações.
+        </div>
+        <div class="theory-card">
+          <strong>Dos circuitos à física</strong>
+          Blocos como ULA e registradores são feitos de portas lógicas e flip-flops; as portas, de transistores CMOS que agem como chaves; um bit é um nível de tensão (alto = 1, baixo = 0).
+        </div>
+      </div>
+    </details>
+
+
     <section class="ac-card" aria-label="Controles">
       <div class="ac-controles">
         <button type="button" class="ac-btn primario" id="bt-proxima">Próxima camada <span aria-hidden="true">→</span></button>

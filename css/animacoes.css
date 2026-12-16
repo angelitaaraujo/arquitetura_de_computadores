@@ -227,3 +227,56 @@ html.dark .ac-notas summary { color: #9bc0ae; }
 
 /* Rodapé (os estilos do site supõem .site-footer) */
 .site-footer { margin-top: auto; }
+
+/* Teoria em resumo (mesmo padrão das páginas de Sistemas Operacionais) */
+.theory-details {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+.theory-summary {
+  padding: 0.8rem 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--ac-verde-4);
+  color: var(--text-main);
+  list-style: none;
+}
+.theory-summary::-webkit-details-marker { display: none; }
+.theory-summary:hover { color: var(--brand-orange); }
+.theory-summary:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: -3px; }
+.theory-summary .seta { transition: transform 0.2s ease; font-size: 0.8rem; color: var(--text-muted); }
+.theory-details[open] .theory-summary .seta { transform: rotate(180deg); }
+.theory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.85rem;
+  padding: 1rem;
+}
+.theory-card {
+  background: var(--bg-page);
+  border-left: 4px solid var(--brand-orange);
+  padding: 0.7rem 0.9rem;
+  border-radius: 4px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.theory-card strong {
+  display: block;
+  color: var(--brand-green);
+  margin-bottom: 0.25rem;
+  font-size: 0.98rem;
+}
+html.dark .theory-card strong { color: #9bc0ae; }
+.theory-card code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: var(--code-bg);
+  padding: 0 0.3em;
+  border-radius: 4px;
+  font-size: 0.92em;
+}

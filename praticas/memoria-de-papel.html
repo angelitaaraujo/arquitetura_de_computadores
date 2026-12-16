@@ -137,6 +137,40 @@
       <button type="button" class="pref-btn" id="bt-limpar">↺ Limpar tudo</button>
     </div>
 
+    <details class="theory-details" open>
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (dados na memória)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Bit, byte e endereço</strong>
+          Um <em>byte</em> tem 8 bits. A memória é um grande vetor de bytes, e cada byte tem um <em>endereço</em>. No RISC-V o endereçamento é por byte.
+        </div>
+        <div class="theory-card">
+          <strong>Hexadecimal</strong>
+          Cada dígito hexa representa 4 bits (0–9, A–F). Um byte são 2 dígitos (<code>00</code> a <code>FF</code>); um <code>int16_t</code> são 4 dígitos.
+        </div>
+        <div class="theory-card">
+          <strong>Complemento de 2</strong>
+          Forma de guardar inteiros com sinal. Em 16 bits vai de −32768 a 32767. O bit mais alto indica o sinal. Para negar: inverter todos os bits e somar 1 (exemplo: −2 = <code>0xFFFE</code>).
+        </div>
+        <div class="theory-card">
+          <strong>Endianness</strong>
+          Ordem dos bytes de um número com mais de 1 byte. <em>Little-endian</em>: byte menos significativo no endereço menor (RISC-V, x86). <em>Big-endian</em>: o mais significativo primeiro.
+        </div>
+        <div class="theory-card">
+          <strong>Vetores em C</strong>
+          Os elementos ficam lado a lado, sem buracos. O endereço de <code>v[i]</code> é <code>base + i × sizeof(elemento)</code>; para <code>int16_t</code>, 2 bytes cada.
+        </div>
+        <div class="theory-card">
+          <strong>Overflow</strong>
+          Quando o resultado passa do maior valor do tipo, os bits “dão a volta”: em 16 bits, <code>0x7FFF + 1 = 0x8000</code>, que em complemento de 2 é −32768.
+        </div>
+      </div>
+    </details>
+
+
     <section class="ac-card contexto" aria-label="O vetor">
       <pre class="codigo" aria-label="Código em C"><span class="c">// altitudes do drone, em cm</span>
 <span class="k">int16_t</span> leituras[4] = {120, -100, 300, -1};

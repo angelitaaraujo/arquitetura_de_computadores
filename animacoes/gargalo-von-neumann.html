@@ -204,6 +204,44 @@
       <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
     </div>
 
+    <details class="theory-details" open>
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (von Neumann e cache)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Modelo de von Neumann</strong>
+          CPU (unidade de controle, ULA e registradores), memória e entrada/saída, ligados por barramentos. Proposto em 1945 e base de quase todos os computadores até hoje.
+        </div>
+        <div class="theory-card">
+          <strong>Programa armazenado</strong>
+          Instruções e dados ficam na <em>mesma memória</em>, no mesmo formato binário. É o que permite carregar um programa novo sem religar o hardware.
+        </div>
+        <div class="theory-card">
+          <strong>Ciclo de instrução</strong>
+          <em>Busca</em> a instrução no endereço do PC, <em>decodifica</em>, <em>executa</em> e, se precisar, lê ou escreve um dado na memória. Depois o PC avança.
+        </div>
+        <div class="theory-card">
+          <strong>Gargalo de von Neumann</strong>
+          Instruções e dados disputam o mesmo caminho até a memória, um item por vez. Como a CPU ficou muito mais rápida que a memória, ela passa boa parte do tempo esperando.
+        </div>
+        <div class="theory-card">
+          <strong>Hierarquia de memória e cache</strong>
+          Memórias pequenas e rápidas perto da CPU (cache) guardam cópias do que está sendo usado; memórias grandes e lentas ficam mais longe (memória principal, SSD/disco).
+        </div>
+        <div class="theory-card">
+          <strong>Localidade, acerto e falta</strong>
+          <em>Localidade temporal</em>: o que foi usado volta a ser usado (laços). <em>Espacial</em>: o vizinho também será usado. <em>Acerto</em> (hit): estava na cache; <em>falta</em> (miss): buscar no nível de baixo.
+        </div>
+        <div class="theory-card">
+          <strong>Harvard</strong>
+          Alternativa com memórias e barramentos separados para instruções e dados. Processadores atuais usam uma mistura: caches L1 separadas de instruções e de dados, memória principal única.
+        </div>
+      </div>
+    </details>
+
+
     <div class="abas" role="tablist" aria-label="Partes da animação">
       <button type="button" class="aba" role="tab" id="aba-1" aria-controls="painel-1" aria-selected="true">1. O gargalo</button>
       <button type="button" class="aba" role="tab" id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: mesa, estante e biblioteca</button>

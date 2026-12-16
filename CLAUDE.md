@@ -19,6 +19,7 @@ Todo caminho é relativo.
 - Arquivo novo em `animacoes/<slug>.html`, copiando o `<head>`, o cabeçalho e o rodapé de uma animação existente.
 - CSS específico em `<style>` na própria página; o que for comum vai para `css/animacoes.css`.
 - JavaScript no fim do `<body>`, numa IIFE com `'use strict'`.
+- Toda animação e prática tem `<details class="theory-details" open>` com "📖 Teoria em resumo" (cartões `theory-card`), logo após a barra de preferências, como nos jogos do site de SO.
 - Adicionar o cartão em `animacoes/index.html` (e em destaque no `index.html`, se for o caso).
 
 ## Regras de acessibilidade (turma com TEA, TDAH e AEE)
