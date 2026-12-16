@@ -11,6 +11,7 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 |---|---|---|
 | `animacoes/camadas-abstracao.html` | 1 | As 10 camadas, da Aplicação à Física; a ISA como contrato |
 | `animacoes/gargalo-von-neumann.html` | 2 | CPU esperando o barramento; cache como bancada da cozinha |
+| `animacoes/memoria-por-dentro.html` | 3 | Memória por dentro: endereços, sizeof, alinhamento, endianness, ponteiros e vetores (8/16/32/64 bits) |
 | `praticas/memoria-de-papel.html` | 3 | Prática em dupla: complemento de 2, little-endian, endereços de vetor |
 
 ## Acessibilidade

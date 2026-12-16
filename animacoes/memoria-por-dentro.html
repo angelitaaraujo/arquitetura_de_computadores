@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memória por dentro — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .arq { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .arq .lab { font-weight: 800; margin-right: 0.2rem; }
+    .arq-btn {
+      border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.5rem 0.9rem; font-weight: 800; font-size: 1rem; cursor: pointer; min-height: 44px;
+    }
+    .arq-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .arq-btn:focus-visible, .etapa-btn:focus-visible, .tog:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .arq-info { margin-top: 0.6rem; font-size: 0.92rem; color: var(--text-muted); }
+    .arq-info strong { color: var(--text-main); }
+
+    .etapas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0; }
+    .etapa-btn {
+      border: 2px solid var(--brand-green); background: var(--bg-card); color: var(--text-main);
+      border-radius: 50px; padding: 0.35rem 0.85rem; font-weight: 700; font-size: 0.88rem; cursor: pointer; min-height: 40px;
+    }
+    .etapa-btn[aria-current="step"] { background: var(--brand-green); color: #fff; }
+    html.dark .etapa-btn[aria-current="step"] { background: #5E8B74; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    pre.codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.9rem 1rem; margin: 0;
+      font: 0.92rem/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    pre.codigo .ln { display: block; margin: 0 -1rem; padding: 0 1rem; transition: background-color 0.3s ease; }
+    pre.codigo .ln.hl { background: rgba(239, 105, 45, 0.38); }
+    pre.codigo .c { color: #9bc0ae; }
+    pre.codigo .k { color: #F2A06B; }
+
+    .togs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+    .tog {
+      border: 2px solid var(--brand-green); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.45rem 0.8rem; font-weight: 700; font-size: 0.9rem; cursor: pointer; min-height: 44px;
+    }
+    .tog[aria-pressed="true"] { background: var(--brand-green); color: #fff; }
+    .tog:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Memória */
+    .mem-wrap { overflow-x: auto; }
+    .mem { display: grid; gap: 0.3rem; align-items: center; width: max-content; }
+    .mem .end { font: 700 0.82rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); padding-right: 0.5rem; }
+    .mem .cab { font: 0.72rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); text-align: center; }
+    .b {
+      width: 3.3rem; height: 3rem; border-radius: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font: 800 0.92rem ui-monospace, Menlo, Consolas, monospace; color: #fff;
+      border: 2px solid transparent; transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+    .b small { font: 600 0.6rem system-ui, sans-serif; opacity: 0.92; }
+    .b.livre { background: var(--bg-card); border: 2px dashed var(--ac-verde-3); color: var(--text-muted); }
+    .b.pad { background: repeating-linear-gradient(45deg, var(--ac-verde-4) 0 6px, var(--bg-card) 6px 12px); border: 2px dashed var(--ac-verde-3); color: var(--text-muted); }
+    .b.fora { background: var(--code-bg); color: var(--text-muted); border: 2px dashed var(--border-color); }
+    .b.alvo { box-shadow: 0 0 0 3px var(--bg-page), 0 0 0 6px var(--brand-orange); }
+    .b.palavra-ini { margin-left: 0.55rem; }
+    .f-a { background: #6A1B9A; } .f-b { background: #1565C0; } .f-c { background: #2E7D32; } .f-d { background: #C4501A; }
+    .f-v0 { background: #1565C0; } .f-v1 { background: #0D47A1; } .f-v2 { background: #1976D2; } .f-v3 { background: #0D2B5E; }
+    .leg { display: flex; gap: 0.9rem; flex-wrap: wrap; margin-top: 0.7rem; font-size: 0.82rem; color: var(--text-muted); }
+    .leg i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.3rem; vertical-align: -1px; }
+
+    .ptr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.9rem; font: 700 0.95rem ui-monospace, Menlo, Consolas, monospace; }
+    .ptr .box { background: var(--brand-orange); color: #fff; border-radius: 8px; padding: 0.35rem 0.7rem; }
+    .ptr[hidden] { display: none; }
+    .tabela-tam { border-collapse: collapse; margin-top: 0.6rem; font-size: 0.92rem; }
+    .tabela-tam th, .tabela-tam td { border-bottom: 1px solid var(--border-color); padding: 0.3rem 0.8rem 0.3rem 0; text-align: left; }
+    .tabela-tam td.n { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; color: var(--brand-orange); }
+
+    .pergunta { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border-color); }
+    .pergunta label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
+    .pergunta .linha { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .campo {
+      font: 1.05rem ui-monospace, Menlo, Consolas, monospace; padding: 0.45rem 0.55rem; border-radius: 8px;
+      border: 2px solid var(--border-color); background: var(--bg-card); color: var(--text-main); width: 9rem; min-height: 44px;
+    }
+    .campo:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 1px; }
+    .fb { margin-top: 0.4rem; font-weight: 700; min-height: 1.4em; }
+    .fb.ok { color: #558B2F; } html.dark .fb.ok { color: #AED581; }
+    .fb.erro { color: var(--ac-laranja-escuro); } html.dark .fb.erro { color: #F2A06B; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🧠 Memória por dentro</span>
+        <span class="brand-badge">Aula 3</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a lista de animações">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">Animações</a> › Memória por dentro
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Memória por dentro</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Como o compilador guarda variáveis na memória: endereços, tamanhos, alinhamento, endianness, ponteiros e vetores.
+      Troque a arquitetura e veja o mesmo código ocupar a memória de jeitos diferentes.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (memória, tipos e ponteiros)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Memória endereçada por byte</strong>
+          A memória é um grande vetor de bytes. Cada byte tem um endereço, e os endereços crescem de 1 em 1.
+        </div>
+        <div class="theory-card">
+          <strong>Palavra</strong>
+          É a quantidade de bits que o processador trata de uma vez: 8, 16, 32 ou 64 bits. Ela costuma definir o tamanho dos registradores e dos ponteiros.
+        </div>
+        <div class="theory-card">
+          <strong>Tamanho dos tipos</strong>
+          Em C, o tamanho de <code>int</code>, <code>long</code> e dos ponteiros depende da arquitetura e do compilador. O padrão só garante mínimos: <code>char</code> = 1 byte, <code>short</code> e <code>int</code> ≥ 16 bits, <code>long</code> ≥ 32 bits. <code>sizeof</code> diz o tamanho real.
+        </div>
+        <div class="theory-card">
+          <strong>Alinhamento e preenchimento</strong>
+          Muitas arquiteturas leem mais rápido (ou só conseguem ler) um dado de <em>n</em> bytes num endereço múltiplo de <em>n</em>. O compilador insere bytes de <em>preenchimento</em> (padding) para alinhar os campos.
+        </div>
+        <div class="theory-card">
+          <strong>Endianness</strong>
+          Ordem dos bytes de um número com mais de 1 byte. <em>Little-endian</em>: o byte menos significativo no menor endereço (x86, RISC-V, a maioria dos ARM). <em>Big-endian</em>: o mais significativo primeiro.
+        </div>
+        <div class="theory-card">
+          <strong>Ponteiros</strong>
+          Um ponteiro guarda um endereço. <code>*p</code> lê o valor apontado. <code>p + 1</code> avança <code>sizeof(*p)</code> bytes, não 1 byte.
+        </div>
+        <div class="theory-card">
+          <strong>Vetores</strong>
+          Elementos lado a lado, sem buracos. <code>&amp;v[i]</code> = endereço de <code>v</code> + i × <code>sizeof(v[0])</code>. Por isso <code>v[i]</code> e <code>*(v + i)</code> são a mesma coisa.
+        </div>
+      </div>
+    </details>
+
+    <section class="ac-card" aria-label="Arquitetura">
+      <div class="arq" role="radiogroup" aria-label="Arquitetura">
+        <span class="lab">Arquitetura:</span>
+        <button type="button" class="arq-btn" role="radio" data-arq="8">8 bits</button>
+        <button type="button" class="arq-btn" role="radio" data-arq="16">16 bits</button>
+        <button type="button" class="arq-btn" role="radio" data-arq="32">32 bits</button>
+        <button type="button" class="arq-btn" role="radio" data-arq="64">64 bits</button>
+      </div>
+      <p class="arq-info" id="arq-info" aria-live="polite"></p>
+    </section>
+
+    <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
+
+    <div class="layout">
+      <section class="ac-card" aria-label="Código e explicação">
+        <pre class="codigo" id="codigo" aria-label="Código em C"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+        <div class="togs">
+          <button type="button" class="tog" id="tog-packed" aria-pressed="false">Sem alinhamento (packed)</button>
+          <button type="button" class="tog" id="tog-endian" aria-pressed="false">Ver como big-endian</button>
+        </div>
+        <div class="pergunta">
+          <label for="resp" id="perg-txt"></label>
+          <div class="linha">
+            <input class="campo" id="resp" autocomplete="off" spellcheck="false">
+            <button type="button" class="ac-btn" id="bt-resp">Conferir</button>
+          </div>
+          <div class="fb" id="fb" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="ac-card" aria-label="Memória">
+        <div class="mem-wrap"><div class="mem" id="mem" role="img" aria-label="Memória"></div></div>
+        <div class="leg" id="leg"></div>
+        <div class="ptr" id="ptr" hidden></div>
+        <div class="ac-controles" style="margin-top:1rem">
+          <button type="button" class="ac-btn" id="bt-ant">← Etapa anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próxima etapa →</button>
+          <button type="button" class="ac-btn" id="bt-acao" hidden></button>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de etapa (fora das caixas de resposta).</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Pergunta para abrir: por que o mesmo <code>struct</code> ocupa 9 bytes num Arduino Uno e 24 num notebook?</li>
+        <li>Na etapa 3, ligue e desligue o <em>packed</em>: quantas palavras o processador precisa ler para pegar <code>d</code>?</li>
+        <li>Na etapa 5, compare <code>p + 1</code> em 16 e em 64 bits.</li>
+        <li>Os tamanhos são os modelos típicos (AVR, MSP430, ILP32 e LP64). Outros compiladores podem usar outros.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* Modelos típicos de cada família (bytes). al = maior alinhamento exigido. */
+    var ARQ = {
+      8:  { palavra: 1, int: 2, long: 4, ptr: 2, al: 1, ex: 'AVR (Arduino Uno)' },
+      16: { palavra: 2, int: 2, long: 4, ptr: 2, al: 2, ex: 'MSP430' },
+      32: { palavra: 4, int: 4, long: 4, ptr: 4, al: 4, ex: 'RISC-V RV32, ARM Cortex-M' },
+      64: { palavra: 8, int: 4, long: 8, ptr: 8, al: 8, ex: 'x86-64, RISC-V RV64 (Linux)' }
+    };
+    var BASE = 0x1000;
+    var VET = [10, 20, 300, -1];
+
+    var arq = 32, etapa = 0, packed = false, big = false, kPtr = 0, iVet = 0;
+
+    function h(n, d) { return (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+
+    function campos() {
+      var a = ARQ[arq];
+      return [
+        { n: 'a', t: 'char',  s: 1,      v: 0x41,   txt: "'A'" },
+        { n: 'b', t: 'int',   s: a.int,  v: 1000,   txt: '1000' },
+        { n: 'c', t: 'short', s: 2,      v: -2,     txt: '-2' },
+        { n: 'd', t: 'long',  s: a.long, v: 100000, txt: '100000' }
+      ];
+    }
+    /* Calcula deslocamentos. comAlinhamento=false dá o layout "somando tamanhos". */
+    function layout(comAlinhamento) {
+      var a = ARQ[arq], off = 0, maxal = 1;
+      var cs = campos().map(function (c) {
+        var al = comAlinhamento ? Math.min(c.s, a.al) : 1;
+        maxal = Math.max(maxal, al);
+        while (off % al) off++;
+        c.off = off; off += c.s;
+        return c;
+      });
+      while (off % maxal) off++;
+      return { cs: cs, total: off };
+    }
+    function bytesDe(v, s) {
+      var u = BigInt.asUintN(8 * s, BigInt(v)), r = [];
+      for (var k = 0; k < s; k++) r.push(Number((u >> BigInt(8 * k)) & 0xFFn));
+      return big ? r.reverse() : r;
+    }
+    function hexValor(v, s) { return '0x' + BigInt.asUintN(8 * s, BigInt(v)).toString(16).toUpperCase().padStart(2 * s, '0'); }
+
+    /* ---------- Código ---------- */
+    var LINHAS_STRUCT = [
+      '<span class="c">// um exemplo genérico</span>',
+      '<span class="k">struct</span> registro {',
+      '    <span class="k">char</span>  a;',
+      '    <span class="k">int</span>   b;',
+      '    <span class="k">short</span> c;',
+      '    <span class="k">long</span>  d;',
+      "} r = {'A', 1000, -2, 100000};",
+      '',
+      '<span class="k">long</span> *p = &amp;r.d;'
+    ];
+    var LINHAS_VET = [
+      '<span class="c">// um vetor de int</span>',
+      '<span class="k">int</span> v[4] = {10, 20, 300, -1};',
+      '<span class="k">int</span> *q = v;    <span class="c">// q aponta para v[0]</span>',
+      '',
+      '<span class="c">// v[i] é o mesmo que *(q + i)</span>'
+    ];
+    function desenharCodigo(linhas, hl) {
+      document.getElementById('codigo').innerHTML = linhas.map(function (l, i) {
+        return '<span class="ln' + (hl.indexOf(i) >= 0 ? ' hl' : '') + '">' + (l || ' ') + '</span>';
+      }).join('');
+    }
+
+    /* ---------- Memória ---------- */
+    var memEl = document.getElementById('mem');
+    function desenharMem(celulas, nBytes, alvoIni, alvoTam) {
+      var a = ARQ[arq];
+      var cols = Math.max(4, a.palavra);
+      var linhas = Math.ceil(nBytes / cols);
+      memEl.style.gridTemplateColumns = 'auto repeat(' + cols + ', auto)';
+      var html = '<span></span>';
+      for (var c = 0; c < cols; c++) html += '<span class="cab' + (c && c % a.palavra === 0 ? ' palavra-ini' : '') + '"' + (c && c % a.palavra === 0 ? ' style="margin-left:0.55rem"' : '') + '>+' + c + '</span>';
+      for (var r = 0; r < linhas; r++) {
+        html += '<span class="end">0x' + h(BASE + r * cols) + '</span>';
+        for (var k = 0; k < cols; k++) {
+          var i = r * cols + k;
+          var cel = celulas[i] || { cls: 'fora', txt: '', sub: '' };
+          var cls = 'b ' + cel.cls + (k && k % a.palavra === 0 ? ' palavra-ini' : '');
+          if (alvoIni !== undefined && i >= alvoIni && i < alvoIni + alvoTam) cls += ' alvo';
+          html += '<div class="' + cls + '" title="0x' + h(BASE + i) + '">' + cel.txt + '<small>' + cel.sub + '</small></div>';
+        }
+      }
+      memEl.innerHTML = html;
+      memEl.setAttribute('aria-label', 'Memória a partir de 0x' + h(BASE) + ', ' + cols + ' bytes por linha, palavra de ' + a.palavra + ' byte(s)');
+    }
+    function celulasStruct(L, comValores) {
+      var cel = [];
+      for (var i = 0; i < L.total; i++) cel[i] = { cls: 'pad', txt: '??', sub: 'preench.' };
+      L.cs.forEach(function (c) {
+        var bs = comValores ? bytesDe(c.v, c.s) : null;
+        for (var k = 0; k < c.s; k++) cel[c.off + k] = { cls: 'f-' + c.n, txt: comValores ? h(bs[k], 2) : c.n, sub: c.n + (c.s > 1 ? '[' + k + ']' : '') };
+      });
+      return cel;
+    }
+    function legendaStruct() {
+      var a = ARQ[arq];
+      document.getElementById('leg').innerHTML =
+        '<span><i class="f-a"></i>a: char (1)</span><span><i class="f-b"></i>b: int (' + a.int + ')</span>' +
+        '<span><i class="f-c"></i>c: short (2)</span><span><i class="f-d"></i>d: long (' + a.long + ')</span>' +
+        '<span><i style="background:repeating-linear-gradient(45deg,#DCE6E1 0 3px,#fff 3px 6px)"></i>preenchimento</span>';
+    }
+
+    /* ---------- Etapas ---------- */
+    var ETAPAS = ['1. Endereços', '2. Tamanhos', '3. Alinhamento', '4. Endianness', '5. Ponteiros', '6. Vetores'];
+    var resposta = null;      /* { tipo: 'hex'|'dec', valor } */
+
+    function pergunta(txt, tipo, valor) {
+      document.getElementById('perg-txt').innerHTML = '❓ ' + txt;
+      resposta = { tipo: tipo, valor: valor };
+      var r = document.getElementById('resp'); r.value = ''; r.placeholder = tipo === 'hex' ? '0x....' : '';
+      var fb = document.getElementById('fb'); fb.textContent = ''; fb.className = 'fb';
+    }
+
+    function desenhar() {
+      var a = ARQ[arq];
+      document.querySelectorAll('.arq-btn').forEach(function (b) {
+        var on = Number(b.dataset.arq) === arq;
+        b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+      });
+      document.getElementById('arq-info').innerHTML =
+        'Palavra = <strong>' + a.palavra + ' byte' + (a.palavra > 1 ? 's' : '') + '</strong> (' + arq + ' bits) · ' +
+        '<code>int</code> ' + a.int + ' · <code>long</code> ' + a.long + ' · ponteiro ' + a.ptr +
+        ' · alinhamento ' + (a.al === 1 ? 'nenhum' : 'até ' + a.al) + ' · ex.: ' + a.ex;
+      document.querySelectorAll('.etapa-btn').forEach(function (b, i) {
+        if (i === etapa) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+      document.getElementById('bt-ant').disabled = etapa === 0;
+      document.getElementById('bt-prox').disabled = etapa === ETAPAS.length - 1;
+
+      var tPacked = document.getElementById('tog-packed'), tEnd = document.getElementById('tog-endian');
+      tPacked.disabled = etapa < 2 || etapa > 4; tEnd.disabled = etapa < 3;
+      tPacked.setAttribute('aria-pressed', packed ? 'true' : 'false');
+      tEnd.setAttribute('aria-pressed', big ? 'true' : 'false');
+      tEnd.textContent = big ? 'Ver como little-endian' : 'Ver como big-endian';
+      var ptr = document.getElementById('ptr'); ptr.hidden = true;
+      var acao = document.getElementById('bt-acao'); acao.hidden = true;
+      var ex = document.getElementById('explica');
+
+      var L = layout(!packed);
+      var Lsoma = layout(false);
+      var d = L.cs[3], b = L.cs[1];
+
+      if (etapa === 0) {
+        desenharCodigo(LINHAS_STRUCT, []);
+        var cel = []; for (var i = 0; i < 16; i++) cel[i] = { cls: 'livre', txt: '', sub: '0x' + h(BASE + i) };
+        desenharMem(cel, Math.max(16, a.palavra * 2));
+        document.getElementById('leg').innerHTML = '';
+        ex.innerHTML = '<h3>Cada byte tem um endereço</h3><p>A memória é um vetor de bytes, a partir de <code>0x' + h(BASE) + '</code>. Cada quadradinho é 1 byte. ' +
+          'Nesta arquitetura, a <strong>palavra</strong> tem ' + a.palavra + ' byte' + (a.palavra > 1 ? 's' : '') + (a.palavra > 1 ? ' (o espaço maior separa as palavras)' : '') + '.</p>';
+        pergunta('Qual é o endereço do byte na coluna +5 da primeira linha?', 'hex', BASE + 5);
+      } else if (etapa === 1) {
+        desenharCodigo(LINHAS_STRUCT, [2, 3, 4, 5]);
+        desenharMem(celulasStruct(Lsoma, false), Math.max(Lsoma.total, 8));
+        legendaStruct();
+        ex.innerHTML = '<h3>Quanto cada campo ocupa</h3><table class="tabela-tam"><tr><th>tipo</th><th>sizeof</th></tr>' +
+          '<tr><td><code>char</code></td><td class="n">1</td></tr><tr><td><code>int</code></td><td class="n">' + a.int + '</td></tr>' +
+          '<tr><td><code>short</code></td><td class="n">2</td></tr><tr><td><code>long</code></td><td class="n">' + a.long + '</td></tr></table>' +
+          '<p style="margin-top:0.5rem">Aqui os campos estão só <strong>somados</strong>, um colado no outro. Na próxima etapa veremos o que o compilador faz de verdade.</p>';
+        pergunta('Somando os tamanhos, quantos bytes o struct ocuparia?', 'dec', Lsoma.total);
+      } else if (etapa === 2) {
+        desenharCodigo(LINHAS_STRUCT, [5]);
+        desenharMem(celulasStruct(L, false), Math.max(L.total, 8), d.off, d.s);
+        legendaStruct();
+        var palavrasD = Math.floor((d.off + d.s - 1) / a.palavra) - Math.floor(d.off / a.palavra) + 1;
+        if (packed) {
+          ex.innerHTML = '<h3>Sem alinhamento (packed): ' + L.total + ' bytes</h3><p><code>d</code> começa em <code>0x' + h(BASE + d.off) + '</code>. ' +
+            (a.al === 1 ? 'Nesta arquitetura não há exigência de alinhamento, então nada muda.' :
+            'Ele atravessa <strong>' + palavrasD + ' palavra' + (palavrasD > 1 ? 's' : '') + '</strong>: o processador precisaria de mais de um acesso para lê-lo (ou nem conseguiria, em algumas arquiteturas).') + '</p>';
+        } else {
+          var pad = L.total - Lsoma.total;
+          ex.innerHTML = '<h3>Com alinhamento: ' + L.total + ' bytes</h3><p>' +
+            (a.al === 1 ? 'Num processador de 8 bits cada acesso é de 1 byte, então não há preenchimento: o struct ocupa ' + L.total + ' bytes.' :
+            'Cada campo começa num endereço múltiplo do seu tamanho (até ' + a.al + '). O compilador inseriu <strong>' + pad + ' byte' + (pad === 1 ? '' : 's') + ' de preenchimento</strong>. ' +
+            '<code>d</code> (' + d.s + ' bytes) começa em <code>0x' + h(BASE + d.off) + '</code> e cabe em ' + palavrasD + ' palavra' + (palavrasD > 1 ? 's' : '') + '.') +
+            ' <code>sizeof(r)</code> = <strong>' + L.total + '</strong>.</p>';
+        }
+        pergunta('Em que endereço começa <code>d</code>?', 'hex', BASE + d.off);
+      } else if (etapa === 3) {
+        desenharCodigo(LINHAS_STRUCT, [6]);
+        desenharMem(celulasStruct(L, true), Math.max(L.total, 8), b.off, b.s);
+        legendaStruct();
+        var bb = bytesDe(b.v, b.s);
+        ex.innerHTML = '<h3>' + (big ? 'Big-endian' : 'Little-endian') + '</h3><p><code>b</code> = 1000 = <code>' + hexValor(1000, b.s) + '</code> (' + b.s + ' bytes). ' +
+          (big ? 'O byte <strong>mais</strong> significativo fica no menor endereço.' : 'O byte <strong>menos</strong> significativo fica no menor endereço.') +
+          ' Em <code>0x' + h(BASE + b.off) + '</code> está <code>' + h(bb[0], 2) + '</code>. <code>d</code> = 100000 = <code>' + hexValor(100000, d.s) + '</code>.</p>';
+        pergunta('Qual byte (em hexa) fica no endereço onde <code>b</code> começa?', 'hex', bb[0]);
+      } else if (etapa === 4) {
+        desenharCodigo(LINHAS_STRUCT, [8]);
+        var pAddr = BASE + d.off + kPtr * d.s;
+        var nMostrar = Math.max(L.total, d.off + 2 * d.s);
+        var celp = celulasStruct(L, true);
+        desenharMem(celp, nMostrar + ((nMostrar % Math.max(4, a.palavra)) ? 0 : 0), d.off + kPtr * d.s, d.s);
+        legendaStruct();
+        ptr.hidden = false;
+        ptr.innerHTML = '<span class="box">p' + (kPtr ? ' + 1' : '') + ' = 0x' + h(pAddr) + '</span>' +
+          (kPtr ? '<span>avançou ' + d.s + ' bytes = <code>sizeof(long)</code>. Aqui já é memória fora do struct.</span>' : '<span>→ <code>*p</code> = 100000 (lê ' + d.s + ' bytes)</span>');
+        acao.hidden = false; acao.textContent = kPtr ? 'Voltar para p' : 'Calcular p + 1';
+        ex.innerHTML = '<h3>Ponteiro</h3><p><code>p</code> guarda o endereço de <code>d</code>: <code>0x' + h(BASE + d.off) + '</code>. ' +
+          'O próprio <code>p</code> ocupa <strong>' + a.ptr + ' bytes</strong> nesta arquitetura (o tamanho de um endereço). ' +
+          '<code>p + 1</code> não soma 1 byte: soma <code>sizeof(long)</code> = ' + d.s + '.</p>';
+        pergunta('Qual é o endereço de <code>p + 1</code>?', 'hex', BASE + d.off + d.s);
+      } else {
+        desenharCodigo(LINHAS_VET, [1, 4]);
+        var s = a.int, celv = [];
+        VET.forEach(function (v, j) { var bs = bytesDe(v, s); for (var k = 0; k < s; k++) celv[j * s + k] = { cls: 'f-v' + j, txt: h(bs[k], 2), sub: 'v[' + j + ']' }; });
+        desenharMem(celv, Math.max(4 * s, 8), iVet * s, s);
+        document.getElementById('leg').innerHTML = '<span>' + VET.map(function (v, j) { return '<i class="f-v' + j + '"></i>v[' + j + '] = ' + v; }).join('</span><span>') + '</span>';
+        ptr.hidden = false;
+        ptr.innerHTML = '<span class="box">&amp;v[' + iVet + '] = q + ' + iVet + ' = 0x' + h(BASE + iVet * s) + '</span><span>= 0x' + h(BASE) + ' + ' + iVet + ' × ' + s + '</span>';
+        acao.hidden = false; acao.textContent = 'Próximo índice (i = ' + ((iVet + 1) % 4) + ')';
+        ex.innerHTML = '<h3>Vetor de int</h3><p>Os 4 elementos ficam lado a lado. Aqui <code>int</code> tem ' + s + ' bytes, então cada <code>v[i]</code> está ' + s + ' bytes depois do anterior. ' +
+          '<code>v[i]</code> e <code>*(q + i)</code> são o mesmo elemento.</p>';
+        pergunta('Qual é o endereço de <code>v[3]</code>?', 'hex', BASE + 3 * s);
+      }
+    }
+
+    /* ---------- Eventos ---------- */
+    var etapasEl = document.getElementById('etapas');
+    ETAPAS.forEach(function (t, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'etapa-btn'; b.textContent = t;
+      b.addEventListener('click', function () { irEtapa(i); });
+      etapasEl.appendChild(b);
+    });
+    function irEtapa(i) {
+      if (i < 0 || i >= ETAPAS.length || i === etapa) return;
+      etapa = i; kPtr = 0; iVet = 0; desenhar(); som('passo');
+    }
+    document.getElementById('bt-prox').addEventListener('click', function () { irEtapa(etapa + 1); });
+    document.getElementById('bt-ant').addEventListener('click', function () { irEtapa(etapa - 1); });
+    document.querySelectorAll('.arq-btn').forEach(function (b) {
+      b.addEventListener('click', function () { arq = Number(b.dataset.arq); kPtr = 0; desenhar(); som('destaque'); });
+      b.addEventListener('keydown', function (ev) {
+        var lista = [8, 16, 32, 64], k = lista.indexOf(arq);
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+          ev.preventDefault(); ev.stopPropagation();
+          arq = lista[(k + (ev.key === 'ArrowRight' ? 1 : 3)) % 4]; desenhar(); som('destaque');
+          document.querySelector('.arq-btn[data-arq="' + arq + '"]').focus();
+        }
+      });
+    });
+    document.getElementById('tog-packed').addEventListener('click', function () { packed = !packed; desenhar(); som('tique'); });
+    document.getElementById('tog-endian').addEventListener('click', function () { big = !big; desenhar(); som('tique'); });
+    document.getElementById('bt-acao').addEventListener('click', function () {
+      if (etapa === 4) kPtr = kPtr ? 0 : 1; else iVet = (iVet + 1) % 4;
+      desenhar(); som('passo');
+    });
+    function conferir() {
+      var t = document.getElementById('resp').value.trim().replace(/[−]/g, '-');
+      var n = null;
+      if (resposta.tipo === 'hex') { var x = t.replace(/^0x/i, ''); if (/^[0-9a-f]+$/i.test(x)) n = parseInt(x, 16); }
+      else if (/^\d+$/.test(t)) n = parseInt(t, 10);
+      var fb = document.getElementById('fb');
+      if (n === resposta.valor) { fb.className = 'fb ok'; fb.textContent = '✓ Isso!'; som('certo'); }
+      else { fb.className = 'fb erro'; fb.textContent = '✗ Ainda não. Olhe a memória ao lado.'; som('errado'); }
+    }
+    document.getElementById('bt-resp').addEventListener('click', conferir);
+    document.getElementById('resp').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); conferir(); } });
+    document.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.getAttribute('role') === 'radio')) return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); irEtapa(etapa + 1); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); irEtapa(etapa - 1); }
+    });
+
+    desenhar();
+  })();
+  </script>
+</body>
+</html>
