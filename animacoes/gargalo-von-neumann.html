@@ -242,6 +242,14 @@
           O <em>clock</em> é um sinal que alterna entre 0 e 1 num ritmo constante, como um metrônomo. Cada repetição é um <em>ciclo</em>; a cada ciclo os registradores guardam novos valores. A <em>frequência</em> conta ciclos por segundo: 3 GHz = 3 bilhões de ciclos por segundo, cerca de 0,33 ns cada.
         </div>
         <div class="theory-card">
+          <strong>Por que o clock importa</strong>
+          Ele <em>sincroniza</em> o sistema: todos os componentes sabem quando ler e quando guardar um valor, sem atropelos. E define o ritmo do desempenho: <code>tempo = nº de instruções × ciclos por instrução × duração do ciclo</code>.
+        </div>
+        <div class="theory-card">
+          <strong>Limites do clock</strong>
+          O ciclo precisa durar o suficiente para o sinal atravessar o caminho mais lento do circuito. Clock mais alto também gasta mais energia e esquenta mais: por isso, desde meados dos anos 2000, as frequências pararam de subir muito. E se a memória não acompanha, um clock maior só aumenta os ciclos de espera.
+        </div>
+        <div class="theory-card">
           <strong>Ciclo de instrução</strong>
           <em>Busca</em> a instrução no endereço do PC, <em>decodifica</em>, <em>executa</em> e, se precisar, lê ou escreve um dado na memória. Depois o PC avança.
         </div>
@@ -606,7 +614,7 @@
         g.mem.forEach(function (c) { c.classList.remove('ativa'); });
         var pct = Math.round(100 * gs.esp / gs.total);
         g.explica.innerHTML = '<h3>Fim do programa</h3><p>ERRO = ' + gs.r.a2 + '. Foram ' + gs.total + ' ciclos: a CPU trabalhou em ' + gs.trab + ' e esperou em ' + gs.esp + '.</p>';
-        g.final.innerHTML = 'A CPU ficou <strong>' + pct + '% do tempo esperando</strong>. Como instruções e dados disputam o mesmo barramento, uma CPU mais rápida quase não ajudaria. Esse é o <strong>gargalo de von Neumann</strong>.';
+        g.final.innerHTML = 'A CPU ficou <strong>' + pct + '% do tempo esperando</strong>. Como instruções e dados disputam o mesmo barramento, uma CPU mais rápida quase não ajudaria: com um clock duas vezes mais rápido, a memória continua igual e cada acesso passa a custar o <strong>dobro de ciclos</strong> de espera. Esse é o <strong>gargalo de von Neumann</strong>.';
         g.final.hidden = false;
       }
     }
