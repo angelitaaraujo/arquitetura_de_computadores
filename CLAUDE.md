@@ -11,7 +11,7 @@ Todo caminho é relativo.
 - `praticas/` — práticas de aula (páginas autônomas), mais `praticas/index.html`.
 - `css/basecoat.css`, `css/styles.css` — base copiada do site de Sistemas Operacionais (não editar).
 - `css/animacoes.css` — estilos compartilhados das animações (cores do modelo de slides “Quadrados”).
-- `js/tema.js` — tema claro/escuro, “sem movimento” e “letra maior”.
+- `js/tema.js` — tema claro/escuro, som (Web Audio, `AC.som`), zoom de 4 níveis e “sem movimento”.
 - `index_files/` — logotipo.
 
 ## Animação nova
@@ -19,6 +19,8 @@ Todo caminho é relativo.
 - Arquivo novo em `animacoes/<slug>.html`, copiando o `<head>`, o cabeçalho e o rodapé de uma animação existente.
 - CSS específico em `<style>` na própria página; o que for comum vai para `css/animacoes.css`.
 - JavaScript no fim do `<body>`, numa IIFE com `'use strict'`.
+- Cabeçalho `futuristic-header` (título com emoji + `brand-badge` da aula) e, à direita: ← Voltar (para o índice da pasta), 🔊 Som, zoom − 🔍 + (clicar em 🔍 volta a 100%) e 🌓 Tema. Copiar de uma página existente.
+- Som: usar `AC.som` (passo, certo, errado, fim, tique...) nos eventos da página; nunca som contínuo.
 - Toda animação e prática tem `<details class="theory-details" open>` com "📖 Teoria em resumo" (cartões `theory-card`), logo após a barra de preferências, como nos jogos do site de SO.
 - Adicionar o cartão em `animacoes/index.html` (e em destaque no `index.html`, se for o caso).
 

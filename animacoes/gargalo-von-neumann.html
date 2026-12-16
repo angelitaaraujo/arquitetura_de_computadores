@@ -47,16 +47,29 @@
     }
     .ficha {
       position: absolute; top: 50%;
-      width: 1.9rem; height: 1.9rem;
-      margin-top: -0.95rem; margin-left: -0.95rem;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 0.85rem; color: #fff;
+      transform: translate(-50%, -50%);
+      min-width: 2.2rem; height: 2rem; padding: 0 0.55rem;
+      display: flex; align-items: center; justify-content: center; white-space: nowrap;
+      font-weight: 800; font-size: 0.82rem; color: #fff;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
       left: 0%;
-      transition: left 0.35s linear;
+      transition-property: left;
+      transition-timing-function: linear;
+      transition-duration: 0.5s;
     }
     .ficha[hidden] { display: none; }
     .ficha.instr { background: var(--ac-verde); border-radius: 4px; }
-    .ficha.dado { background: var(--ac-verde-2); border-radius: 50%; }
+    .ficha.dado { background: var(--ac-verde-2); border-radius: 999px; }
+    .ficha::before { margin-right: 0.3rem; font-size: 0.7rem; opacity: 0.85; }
+    .ficha.instr::before { content: "■"; }
+    .ficha.dado::before { content: "●"; }
+    .trilho .seta-dir {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      font-size: 0.8rem; font-weight: 800; color: var(--ac-verde-2); opacity: 0.8;
+    }
+    .trilho .seta-dir.esq { left: 0.6rem; }
+    .trilho .seta-dir.dir { right: 0.6rem; }
     .barramento .nota { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
 
     .memoria {
@@ -168,20 +181,22 @@
 <body>
   <a href="#animacao" class="skip-link">Pular para a animação</a>
 
-  <header class="site-header" role="banner">
-    <div class="header-inner">
-      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
-        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
-        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
-        <div class="brand-text">
-          <h1>Arquitetura de Computadores</h1>
-          <p>Animações · Ciência da Computação</p>
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>⏳ Gargalo de von Neumann</span>
+        <span class="brand-badge">Aula 2</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a lista de animações">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
         </div>
-      </a>
-      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
-        <span id="theme-icon" aria-hidden="true">🌙</span>
-        <span id="theme-label">Escuro</span>
-      </button>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
     </div>
   </header>
 
@@ -201,7 +216,6 @@
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
-      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
     </div>
 
     <details class="theory-details" open>
@@ -287,6 +301,7 @@
           <div class="barramento">
             <div class="rotulo">Barramento: um item por vez</div>
             <div class="trilho" aria-hidden="true">
+              <span class="seta-dir esq">CPU</span><span class="seta-dir dir">MEM</span>
               <div class="ficha instr" id="g-ficha" hidden>I</div>
             </div>
             <div class="nota">⇄ instruções e dados pelo mesmo caminho</div>
@@ -528,27 +543,32 @@
         g.ficha.hidden = true;
         g.mem.forEach(function (c) { c.classList.remove('ativa'); });
         PROGRAMA[fa.ins].faz(gs.r);
+        if (window.AC && AC.som) AC.som.trabalho();
         g.regs.textContent = 'a0=' + gs.r.a0 + ' a1=' + gs.r.a1 + ' a2=' + gs.r.a2;
       } else {
+        if (window.AC && AC.som) AC.som.tique();
         gs.esp++; q.className = 'e'; q.title = 'ciclo ' + gs.total + ': esperando';
         g.cpu.classList.remove('trabalhando');
         g.estado.textContent = 'esperando ⏳';
         g.mem.forEach(function (c, i) { c.classList.toggle('ativa', i === fa.end); });
-        /* ficha: vai da memória para a CPU (busca e leitura) ou da CPU para a memória (escrita) */
+        /* ficha: desliza da memória para a CPU (busca e leitura) ou da CPU para a memória (escrita).
+           Executando, o tempo de cada trecho é igual ao intervalo entre ciclos: o movimento fica contínuo. */
         var frac = gs.dentro / fa.dur;
         var pos = fa.tipo === 'esc' ? frac : 1 - frac;
         var ehInstr = fa.tipo === 'busca';
+        var m = MEM[fa.end];
         g.ficha.className = 'ficha ' + (ehInstr ? 'instr' : 'dado');
-        g.ficha.textContent = ehInstr ? 'I' : 'D';
+        g.ficha.textContent = ehInstr ? m.rot : (fa.tipo === 'esc' ? m.rot + '=' + gs.r.a2 : m.rot + '=' + m.v);
         if (inicio) {
           /* posiciona no ponto de partida sem animar */
-          g.ficha.style.transition = 'none';
-          g.ficha.style.left = (fa.tipo === 'esc' ? 0 : 100) + '%';
+          g.ficha.style.transitionDuration = '0s';
+          g.ficha.style.left = (fa.tipo === 'esc' ? 4 : 96) + '%';
+          g.ficha.hidden = false;
           void g.ficha.offsetWidth;
-          g.ficha.style.transition = '';
         }
+        g.ficha.style.transitionDuration = (g.timer ? Number(g.vel.value) : 500) + 'ms';
         g.ficha.hidden = false;
-        g.ficha.style.left = (pos * 100) + '%';
+        g.ficha.style.left = (4 + pos * 92) + '%';
       }
       g.ciclos.appendChild(q);
       g.instr.textContent = PROGRAMA[fa.ins].asm;
@@ -566,6 +586,7 @@
         g.ficha.hidden = true;
         g.cpu.classList.remove('trabalhando');
         g.estado.textContent = 'terminou';
+        if (window.AC && AC.som) setTimeout(AC.som.fim, 150);
         g.mem.forEach(function (c) { c.classList.remove('ativa'); });
         var pct = Math.round(100 * gs.esp / gs.total);
         g.explica.innerHTML = '<h3>Fim do programa</h3><p>ERRO = ' + gs.r.a2 + '. Foram ' + gs.total + ' ciclos: a CPU trabalhou em ' + gs.trab + ' e esperou em ' + gs.esp + '.</p>';
@@ -582,8 +603,8 @@
       if (g.timer) { gPausar(); return; }
       if (gs.fim) gReset();
       g.play.innerHTML = '⏸ Pausar';
-      gCiclo();
       g.timer = setInterval(gCiclo, Number(g.vel.value));
+      gCiclo();
     }
 
     g.play.addEventListener('click', gPlay);
@@ -691,6 +712,7 @@
       var pos = cs.mesa.indexOf(end);
       if (pos >= 0) {
         cs.hit++; cs.tCom += CUSTO_MESA;
+        if (window.AC && AC.som) AC.som.certo();
         chips[cs.k].classList.add('hit');
         c.mem.forEach(function (el) { el.classList.remove('ativa'); });
         c.msg.className = 'resultado-msg hit';
@@ -698,6 +720,7 @@
         cDesenharMesa(end);
       } else {
         cs.miss++; cs.tCom += CUSTO_MESA + CUSTO_ESTANTE;
+        if (window.AC && AC.som) AC.som.errado();
         chips[cs.k].classList.add('miss');
         c.mem.forEach(function (el, i) { el.classList.toggle('ativa', i === end); });
         var saiu = '';
@@ -716,6 +739,7 @@
         cs.fim = true;
         cPausar();
         c.passo.disabled = true; c.play.disabled = true;
+        if (window.AC && AC.som) setTimeout(AC.som.fim, 250);
         var ganho = cs.tSem / cs.tCom;
         var txt;
         if (cs.tCom < cs.tSem) {

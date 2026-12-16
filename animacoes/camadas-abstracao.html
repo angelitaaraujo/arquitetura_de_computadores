@@ -110,20 +110,22 @@
 <body>
   <a href="#animacao" class="skip-link">Pular para a animação</a>
 
-  <header class="site-header" role="banner">
-    <div class="header-inner">
-      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
-        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
-        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
-        <div class="brand-text">
-          <h1>Arquitetura de Computadores</h1>
-          <p>Animações · Ciência da Computação</p>
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🧱 Camadas de abstração</span>
+        <span class="brand-badge">Aula 1</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a lista de animações">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
         </div>
-      </a>
-      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
-        <span id="theme-icon" aria-hidden="true">🌙</span>
-        <span id="theme-label">Escuro</span>
-      </button>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
     </div>
   </header>
 
@@ -143,7 +145,6 @@
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
-      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
     </div>
 
     <details class="theory-details" open>
@@ -385,9 +386,16 @@
       }
     }
 
-    function proxima() { if (passos < N) { passos++; desenhar(true); } }
-    function voltar() { if (passos > 0) { passos--; desenhar(true); } }
-    function tudo() { passos = N; desenhar(true); }
+    /* Som: tom mais agudo nas camadas abstratas, mais grave nas concretas. */
+    function somCamada() {
+      if (!window.AC || !AC.som) return;
+      if (passos >= N) { AC.som.fim(); return; }
+      var i = ordem()[passos - 1];
+      if (i === IDX_ISA) AC.som.destaque(); else AC.som.passo(880 - i * 55);
+    }
+    function proxima() { if (passos < N) { passos++; desenhar(true); somCamada(); } }
+    function voltar() { if (passos > 0) { passos--; desenhar(true); if (window.AC && AC.som) AC.som.voltar(); } }
+    function tudo() { passos = N; desenhar(true); if (window.AC && AC.som) AC.som.fim(); }
     function recomecar() { passos = 0; desenhar(true); }
 
     btProx.addEventListener('click', proxima);

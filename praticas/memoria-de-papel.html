@@ -99,20 +99,22 @@
 <body>
   <a href="#pratica" class="skip-link">Pular para a prática</a>
 
-  <header class="site-header" role="banner">
-    <div class="header-inner">
-      <a class="branding" href="../index.html" aria-label="Voltar para a página inicial">
-        <img id="prof-logo" src="../index_files/logotipo.png" alt="Logotipo da Professora Angelita Rettore" class="brand-logo-img" onerror="handleLogoError(this)">
-        <div id="prof-logo-fallback" class="brand-logo-fallback" aria-hidden="true">AR</div>
-        <div class="brand-text">
-          <h1>Arquitetura de Computadores</h1>
-          <p>Práticas · Ciência da Computação</p>
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🧮 Memória de papel</span>
+        <span class="brand-badge">Aula 3 · Prática</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a lista de práticas">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
         </div>
-      </a>
-      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-label="Ativar tema escuro" title="Ativar tema escuro">
-        <span id="theme-icon" aria-hidden="true">🌙</span>
-        <span id="theme-label">Escuro</span>
-      </button>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
     </div>
   </header>
 
@@ -133,7 +135,6 @@
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
-      <button type="button" class="pref-btn" id="pref-fonte" aria-pressed="false">🔠 Letra maior</button>
       <button type="button" class="pref-btn" id="bt-limpar">↺ Limpar tudo</button>
     </div>
 
@@ -308,6 +309,7 @@ x = x + 1;</pre>
       if (!/^[-+]?\d+$/.test(t)) return null;
       return parseInt(t, 10);
     }
+    function somResultado(ok) { if (window.AC && AC.som) { if (ok) AC.som.certo(); else AC.som.errado(); } }
     function marcar(input, marca, ok) {
       input.classList.toggle('ok', ok); input.classList.toggle('erro', !ok);
       input.setAttribute('aria-invalid', ok ? 'false' : 'true');
@@ -376,8 +378,10 @@ x = x + 1;</pre>
       var res = document.getElementById('e1-res');
       if (acertos === e1.length) {
         res.textContent = '✓ Tudo certo! Agora passem para a memória.';
+        if (window.AC && AC.som) AC.som.fim();
         document.getElementById('e1-st').textContent = '✓ feita';
       } else {
+        somResultado(false);
         res.textContent = acertos + ' de ' + e1.length + ' certos. Revejam os marcados com ✗ (a dica mostra o passo a passo).';
         document.getElementById('e1-st').textContent = '';
       }
@@ -449,10 +453,12 @@ x = x + 1;</pre>
       });
       var res = document.getElementById('e2-res');
       if (acertos === BYTES_LE.length && sobra === 0) {
+        if (window.AC && AC.som) AC.som.fim();
         res.textContent = '✓ Memória certinha! O vetor ocupa de 0x1000 a 0x1007.';
         document.getElementById('e2-st').textContent = '✓ feita';
         document.getElementById('e2-comparar').disabled = false;
       } else {
+        somResultado(false);
         var msg = acertos + ' de ' + BYTES_LE.length + ' bytes do vetor certos.';
         if (sobra) msg += ' Há bytes preenchidos depois do fim do vetor.';
         msg += ' Lembrem: em little-endian, o byte menos significativo vem primeiro.';
@@ -496,6 +502,7 @@ x = x + 1;</pre>
         var ok = n !== null && n === p.certo;
         marcar(inp, mk, ok);
         item.ok = ok;
+        somResultado(ok);
         fb.innerHTML = ok ? '✓ Isso. ' + p.exp : '✗ Ainda não. Olhem de novo a grade da etapa 2.';
         var todas = e3.every(function (x) { return x.ok; });
         document.getElementById('e3-st').textContent = todas ? '✓ feita' : '';
@@ -513,6 +520,7 @@ x = x + 1;</pre>
       var n = lerDec(e4in.value);
       var ok = n === -32768;
       marcar(e4in, e4mk, ok);
+      somResultado(ok);
       e4fb.innerHTML = ok
         ? '✓ Isso: <strong>−32768</strong>. Em bits, <code>0x7FFF + 1 = 0x8000</code>. O bit de sinal virou 1 e o número “deu a volta” para o menor valor possível.'
         : '✗ Pensem em bits: 32767 é <code>0x7FFF</code> (0111 1111 1111 1111). O que acontece ao somar 1? Qual bit muda?';
