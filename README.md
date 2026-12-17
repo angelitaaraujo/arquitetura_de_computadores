@@ -23,6 +23,8 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 
 ## Acessibilidade
 
+Todas as páginas têm o **VLibras** (tradutor para Libras do governo federal, botão azul no canto), o link “Ir para o conteúdo” e o botão **🧩 Modo simples** (menos itens, botões maiores, teoria escondida). Código em `js/acessibilidade.js` e `css/acessibilidade.css`.
+
 Todas as animações avançam só quando a pessoa pede, funcionam pelo teclado
 (setas, Page Up/Down para passador de slides), têm “sem movimento”, zoom de 50% a 150% (− e +) e som que pode ser desligado,
 e não dependem só da cor (instrução = quadrado, dado = círculo).
