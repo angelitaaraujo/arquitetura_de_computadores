@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registradores do RISC-V — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .g-zero { --g: #EF692D; } .g-esp { --g: #364C41; } .g-t { --g: #1565C0; } .g-s { --g: #2E7D32; } .g-a { --g: #6A1B9A; }
+    html.dark .g-esp { --g: #5E8B74; }
+
+    .filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+    .filtro {
+      border: 2px solid var(--g, var(--brand-green)); background: var(--bg-card); color: var(--text-main);
+      border-radius: 50px; padding: 0.35rem 0.85rem; font-weight: 700; font-size: 0.88rem; cursor: pointer; min-height: 40px;
+    }
+    .filtro[aria-pressed="true"] { background: var(--g, var(--brand-green)); color: #fff; }
+    .filtro:focus-visible, .reg:focus-visible, .nome-btn:focus-visible, .opc:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+    .banco { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; }
+    @media (max-width: 560px) { .banco { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .reg {
+      background: var(--g); color: #fff; border: 2px solid transparent; border-radius: 8px;
+      min-height: 3.4rem; padding: 0.25rem 0.1rem; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+    .reg small { font: 700 0.72rem ui-monospace, Menlo, Consolas, monospace; opacity: 0.95; }
+    .reg.apagado { opacity: 0.22; }
+    .reg[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg-card), 0 0 0 6px var(--brand-orange); transform: translateY(-2px); }
+    html.sem-movimento .reg { transition: none; transform: none !important; }
+
+    .nomes { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.9rem; font-size: 0.9rem; }
+    .nome-btn {
+      border: 2px solid var(--brand-green); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.3rem 0.7rem; font-weight: 700; cursor: pointer; min-height: 38px;
+    }
+    .nome-btn[aria-checked="true"] { background: var(--brand-green); color: #fff; }
+
+    .det h3 { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .det .tag { background: var(--g); color: #fff; border-radius: 6px; padding: 0.1rem 0.55rem; font: 800 1rem ui-monospace, Menlo, Consolas, monospace; }
+    .det dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.8rem; margin: 0.6rem 0; font-size: 0.95rem; }
+    .det dt { font-weight: 800; color: var(--text-muted); }
+    .det dd { margin: 0; }
+    .bits { font: 800 1rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.15em; color: var(--brand-orange); }
+
+    pre.codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.8rem 1rem; margin: 0.5rem 0 0;
+      font: 0.9rem/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto; white-space: pre;
+    }
+    pre.codigo .c { color: #9bc0ae; }
+    pre.codigo .r { color: #F2A06B; font-weight: 700; }
+
+    .tabela-reg { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    .tabela-reg th, .tabela-reg td { border-bottom: 1px solid var(--border-color); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+    .tabela-reg th { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .tabela-reg td:first-child, .tabela-reg td:nth-child(2) { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 800; white-space: nowrap; }
+    .tabela-reg td:first-child::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--g); margin-right: 0.4rem; vertical-align: -1px; }
+    .tab-wrap { overflow-x: auto; }
+
+    .usos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
+    .usos .ac-card { margin: 0; }
+    .usos h3 { font-size: 1.08rem; color: var(--brand-green); margin-bottom: 0.4rem; }
+    html.dark .usos h3 { color: #9bc0ae; }
+    .usos p { font-size: 0.95rem; }
+    .usos pre.codigo { font-size: 0.82rem; padding: 0.7rem 0.8rem; }
+    .pseudo { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 0.5rem; }
+    .pseudo td, .pseudo th { border-bottom: 1px solid var(--border-color); padding: 0.3rem 0.4rem; text-align: left; }
+    .pseudo td { font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+    .campos { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; font: 0.8rem ui-monospace, Menlo, Consolas, monospace; }
+    .campos div { border-radius: 6px; padding: 0.3rem 0.45rem; text-align: center; background: var(--code-bg); border: 1px solid var(--border-color); }
+    .campos div b { display: block; font-size: 0.92rem; letter-spacing: 0.08em; }
+    .campos .reg-campo { background: var(--brand-orange); color: #fff; border-color: transparent; }
+
+    .x0lab { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+    .x0lab button { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .valores { display: flex; gap: 0.8rem; margin-top: 0.7rem; font: 800 1rem ui-monospace, Menlo, Consolas, monospace; }
+    .valores span { background: var(--code-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.35rem 0.7rem; }
+
+    .quiz-opcs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.7rem 0; }
+    .opc {
+      border: 2px solid var(--brand-green); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.5rem 0.9rem; font-weight: 700; font-size: 0.98rem; cursor: pointer; min-height: 44px;
+    }
+    .opc.certa { background: #558B2F; border-color: #558B2F; color: #fff; }
+    .opc.errada { background: var(--ac-laranja-escuro); border-color: var(--ac-laranja-escuro); color: #fff; }
+    .opc:disabled { cursor: default; }
+    .fb { font-weight: 700; min-height: 1.4em; }
+    .fb.ok { color: #558B2F; } html.dark .fb.ok { color: #AED581; }
+    .fb.erro { color: var(--ac-laranja-escuro); } html.dark .fb.erro { color: #F2A06B; }
+    .placar { font-size: 0.9rem; color: var(--text-muted); }
+    h2.sec { font-size: 1.35rem; color: var(--brand-green); margin: 1.6rem 0 0.7rem; }
+    html.dark h2.sec { color: #9bc0ae; }
+  </style>
+</head>
+<body>
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🗃️ Registradores do RISC-V</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="conteudo">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Registradores
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Registradores do RISC-V</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Os 32 registradores inteiros do RV32I: o número de cada um, o nome usado no assembly, a função e quem precisa preservá-lo numa chamada de função.
+      Clique num registrador para ver os detalhes.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (registradores do RISC-V)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>O que é um registrador</strong>
+          Uma pequena memória dentro do processador, lida e escrita em 1 ciclo. No RV32I são 32 registradores de 32 bits (uma palavra) cada, chamados <code>x0</code> a <code>x31</code>.
+        </div>
+        <div class="theory-card">
+          <strong>Arquitetura load/store</strong>
+          A ULA só faz contas com registradores. A memória só é acessada por <code>lw</code>/<code>sw</code> (e parentes). Por isso os dados passam pelos registradores antes de qualquer conta.
+        </div>
+        <div class="theory-card">
+          <strong>Por que 32?</strong>
+          Com 32 registradores, cada um é identificado por 5 bits (2⁵ = 32) nos campos <code>rd</code>, <code>rs1</code> e <code>rs2</code> da instrução. Mais registradores pediriam mais bits por instrução e um banco maior e mais lento.
+        </div>
+        <div class="theory-card">
+          <strong>x0 vale sempre zero</strong>
+          É o único registrador especial no hardware: ler dá 0 e escrever não muda nada. Ele permite criar pseudoinstruções como <code>li</code>, <code>mv</code>, <code>nop</code> e <code>j</code> sem instruções novas.
+        </div>
+        <div class="theory-card">
+          <strong>Dois nomes, o mesmo registrador</strong>
+          <code>x10</code> e <code>a0</code> são o mesmo registrador. O nome ABI (<code>a0</code>, <code>t0</code>, <code>sp</code>...) vem da <em>convenção de chamada</em>: um acordo entre programadores e compiladores, não uma regra do hardware.
+        </div>
+        <div class="theory-card">
+          <strong>Quem preserva o valor</strong>
+          <em>Salvos</em> (<code>s0–s11</code>, <code>sp</code>): a função chamada deve devolvê-los como estavam. <em>Temporários e argumentos</em> (<code>t</code>, <code>a</code>, <code>ra</code>): podem mudar na chamada; quem chama guarda antes, se precisar.
+        </div>
+        <div class="theory-card">
+          <strong>O PC não está na lista</strong>
+          O contador de programa (<code>pc</code>) também é um registrador, mas fica fora dos 32: nenhuma instrução o usa como <code>rd</code> ou <code>rs</code>. Ele muda com desvios e saltos.
+        </div>
+        <div class="theory-card">
+          <strong>Variações</strong>
+          RV64I: os mesmos 32 nomes, com 64 bits cada. RV32E (embarcados pequenos): só 16 registradores, <code>x0–x15</code>. A extensão F/D acrescenta outro banco, <code>f0–f31</code>, para ponto flutuante.
+        </div>
+      </div>
+    </details>
+
+    <h2 class="sec">Banco de registradores</h2>
+    <div class="layout">
+      <section class="ac-card" aria-label="Banco de registradores">
+        <div class="filtros" role="group" aria-label="Destacar um grupo">
+          <button type="button" class="filtro" data-g="" aria-pressed="true">Todos</button>
+          <button type="button" class="filtro g-zero" data-g="zero" aria-pressed="false">zero</button>
+          <button type="button" class="filtro g-esp" data-g="esp" aria-pressed="false">ra, sp, gp, tp</button>
+          <button type="button" class="filtro g-t" data-g="t" aria-pressed="false">t: temporários</button>
+          <button type="button" class="filtro g-s" data-g="s" aria-pressed="false">s: salvos</button>
+          <button type="button" class="filtro g-a" data-g="a" aria-pressed="false">a: argumentos</button>
+        </div>
+        <div class="banco" id="banco" role="group" aria-label="Os 32 registradores. Use as setas para navegar."></div>
+        <div class="nomes" role="radiogroup" aria-label="Nome mostrado">
+          <span>Mostrar:</span>
+          <button type="button" class="nome-btn" role="radio" data-n="ambos" aria-checked="true">os dois nomes</button>
+          <button type="button" class="nome-btn" role="radio" data-n="x" aria-checked="false">só x0–x31</button>
+          <button type="button" class="nome-btn" role="radio" data-n="abi" aria-checked="false">só nome ABI</button>
+        </div>
+        <p class="ac-dica" style="margin-top:0.6rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> <span class="ac-tecla">↑</span> <span class="ac-tecla">↓</span> andam pelo banco; Enter escolhe.</p>
+      </section>
+
+      <section class="ac-card det" aria-label="Detalhes do registrador">
+        <div id="det" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <h2 class="sec">Tabela completa</h2>
+    <section class="ac-card tab-wrap">
+      <table class="tabela-reg">
+        <caption class="sr-only">Registradores inteiros do RISC-V e a convenção de chamada</caption>
+        <thead><tr><th scope="col">Registrador</th><th scope="col">Nome ABI</th><th scope="col">Função</th><th scope="col">Preservado na chamada?</th></tr></thead>
+        <tbody id="tabela"></tbody>
+      </table>
+      <p class="ac-dica" style="margin-top:0.6rem">“Preservado” = depois de chamar uma função, o valor continua o mesmo. Quem garante isso é a função chamada.</p>
+    </section>
+
+    <h2 class="sec">Como os registradores são usados</h2>
+    <div class="usos">
+      <section class="ac-card">
+        <h3>1. Contas com temporários</h3>
+        <p>Para calcular <code>f = (g + h) − (i + j)</code>, com <code>g, h, i, j</code> em <code>a0–a3</code>, usamos temporários para os resultados parciais.</p>
+<pre class="codigo">add <span class="r">t0</span>, a0, a1    <span class="c"># t0 = g + h</span>
+add <span class="r">t1</span>, a2, a3    <span class="c"># t1 = i + j</span>
+sub a0, <span class="r">t0</span>, <span class="r">t1</span>    <span class="c"># f = t0 - t1</span></pre>
+      </section>
+
+      <section class="ac-card">
+        <h3>2. O zero trabalhando</h3>
+        <p>Várias pseudoinstruções do montador são instruções comuns usando <code>x0</code>:</p>
+        <table class="pseudo">
+          <thead><tr><th>Você escreve</th><th>O montador gera</th></tr></thead>
+          <tbody>
+            <tr><td>li t0, 7</td><td>addi t0, <b>x0</b>, 7</td></tr>
+            <tr><td>mv t1, t0</td><td>addi t1, t0, 0</td></tr>
+            <tr><td>nop</td><td>addi <b>x0</b>, <b>x0</b>, 0</td></tr>
+            <tr><td>neg t2, t0</td><td>sub t2, <b>x0</b>, t0</td></tr>
+            <tr><td>beqz t0, fim</td><td>beq t0, <b>x0</b>, fim</td></tr>
+            <tr><td>j laco</td><td>jal <b>x0</b>, laco</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:0.5rem;font-size:0.88rem">Para constantes grandes, <code>li</code> vira duas instruções (<code>lui</code> + <code>addi</code>).</p>
+      </section>
+
+      <section class="ac-card">
+        <h3>3. Experimente o x0</h3>
+        <p>Os dois começam em 0. Execute as instruções e compare.</p>
+        <div class="x0lab">
+          <button type="button" class="ac-btn" id="ex-x0">addi x0, x0, 7</button>
+          <button type="button" class="ac-btn" id="ex-t0">addi t0, x0, 7</button>
+          <button type="button" class="ac-btn" id="ex-zera">Recomeçar</button>
+        </div>
+        <div class="valores" aria-live="polite"><span>x0 = <b id="v-x0">0</b></span><span>t0 = <b id="v-t0">0</b></span></div>
+        <p class="ac-explica" id="ex-msg" style="margin-top:0.7rem;min-height:0">Escolha uma instrução.</p>
+      </section>
+
+      <section class="ac-card">
+        <h3>4. Chamar uma função</h3>
+        <p>Os argumentos vão em <code>a0–a7</code>, o resultado volta em <code>a0</code> (e <code>a1</code>, se precisar de 64 bits). <code>jal</code> guarda em <code>ra</code> o endereço de volta.</p>
+<pre class="codigo"><span class="c"># soma(5, 8)</span>
+li  <span class="r">a0</span>, 5      <span class="c"># 1º arg.</span>
+li  <span class="r">a1</span>, 8      <span class="c"># 2º arg.</span>
+jal <span class="r">ra</span>, soma   <span class="c"># ra = volta</span>
+<span class="c"># aqui a0 = 13</span>
+
+soma:
+    add <span class="r">a0</span>, a0, a1  <span class="c"># retorno</span>
+    ret    <span class="c"># jalr x0,0(ra)</span></pre>
+      </section>
+
+      <section class="ac-card">
+        <h3>5. Quem guarda o quê</h3>
+        <p>Se a função usar um registrador <em>salvo</em> (<code>s0–s11</code>), ela guarda o valor antigo na pilha e devolve no fim. <code>sp</code> aponta para o topo da pilha, que cresce para endereços menores.</p>
+<pre class="codigo">func:
+    addi <span class="r">sp</span>, sp, -8     <span class="c"># abre</span>
+    sw   <span class="r">ra</span>, 4(sp)      <span class="c"># guarda ra</span>
+    sw   <span class="r">s0</span>, 0(sp)      <span class="c"># guarda s0</span>
+    <span class="c"># ... usa s0 ...</span>
+    lw   <span class="r">s0</span>, 0(sp)      <span class="c"># devolve s0</span>
+    lw   <span class="r">ra</span>, 4(sp)
+    addi <span class="r">sp</span>, sp, 8      <span class="c"># fecha</span>
+    ret</pre>
+        <p style="margin-top:0.5rem;font-size:0.88rem">Já <code>t0–t6</code> e <code>a0–a7</code> a função pode usar sem guardar. Se quem chamou precisar deles depois, é ele quem salva antes.</p>
+      </section>
+
+      <section class="ac-card">
+        <h3>6. Os registradores dentro da instrução</h3>
+        <p>Na instrução, o registrador vira só o seu número, em 5 bits. <code>add t0, t1, t2</code> é <code>add x5, x6, x7</code>:</p>
+        <div class="campos" aria-label="Campos da instrução add t0, t1, t2">
+          <div>funct7<b>0000000</b></div>
+          <div class="reg-campo">rs2 = x7<b>00111</b></div>
+          <div class="reg-campo">rs1 = x6<b>00110</b></div>
+          <div>funct3<b>000</b></div>
+          <div class="reg-campo">rd = x5<b>00101</b></div>
+          <div>opcode<b>0110011</b></div>
+        </div>
+        <p style="margin-top:0.6rem">Em hexadecimal: <code>0x007302B3</code>. Os nomes <code>t0</code>, <code>t1</code>, <code>t2</code> existem só no texto do programa.</p>
+      </section>
+    </div>
+
+    <h2 class="sec">Pratique: qual registrador?</h2>
+    <section class="ac-card" aria-label="Perguntas">
+      <p class="placar" id="placar"></p>
+      <p id="q-txt" style="font-weight:800;font-size:1.08rem;margin-top:0.3rem"></p>
+      <div class="quiz-opcs" id="q-opcs" role="group" aria-label="Alternativas"></div>
+      <div class="fb" id="q-fb" aria-live="polite"></div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.7rem">
+        <button type="button" class="ac-btn primario" id="q-prox">Próxima pergunta →</button>
+        <button type="button" class="ac-btn" id="q-reiniciar">Recomeçar</button>
+      </div>
+    </section>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Pergunta para abrir: por que a ULA não faz contas direto na memória? (lembrar do gargalo de von Neumann)</li>
+        <li>Pergunta rápida: por que não ter 1000 registradores? (bits na instrução, banco maior e mais lento)</li>
+        <li>Use os filtros para apresentar um grupo por vez: primeiro <code>zero</code>, <code>t</code> e <code>a</code>; depois <code>ra</code>, <code>sp</code> e <code>s</code>, quando chegar em funções e pilha.</li>
+        <li>No simulador, os dois nomes funcionam: <code>x5</code> e <code>t0</code> são o mesmo registrador.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+
+    var PRES = {
+      sim: 'Sim. A função chamada devolve como estava.',
+      nao: 'Não. Pode mudar na chamada; quem chama salva antes, se precisar.',
+      fixo: 'Não se aplica: vale sempre 0.',
+      nalo: 'Não se aplica: não é usado para variáveis.'
+    };
+    var GNOME = { zero: 'Constante zero', esp: 'Uso especial', t: 'Temporário', s: 'Salvo', a: 'Argumento' };
+    var R = [];
+    function add(n, abi, g, func, pres, ex, dica) { R.push({ n: n, abi: abi, g: g, func: func, pres: pres, ex: ex, dica: dica }); }
+    add(0, 'zero', 'zero', 'Constante zero, ligada no hardware', 'fixo',
+      'li   t0, 5      # = addi t0, x0, 5\nbeq  t1, x0, fim',
+      'Ler dá 0; escrever não muda nada. Serve de “0 de graça” em várias pseudoinstruções.');
+    add(1, 'ra', 'esp', 'Endereço de retorno (return address)', 'nao',
+      'jal  ra, func   # ra = volta\nret             # = jalr x0, 0(ra)',
+      'jal guarda aqui o endereço da instrução seguinte. Uma função que chama outra precisa salvar ra antes.');
+    add(2, 'sp', 'esp', 'Ponteiro da pilha (stack pointer)', 'sim',
+      'addi sp, sp, -8 # abre espaço\nsw   ra, 4(sp)',
+      'Aponta para o topo da pilha. A pilha cresce para endereços menores. Toda função devolve sp como recebeu.');
+    add(3, 'gp', 'esp', 'Ponteiro global (global pointer)', 'nalo',
+      'lw   t0, 12(gp) # variável global',
+      'Aponta para a região de variáveis globais, para acessá-las com uma só instrução. Fica com o ligador/sistema; o programa não mexe.');
+    add(4, 'tp', 'esp', 'Ponteiro da thread (thread pointer)', 'nalo',
+      '# usado pelo sistema em programas com threads',
+      'Aponta para dados próprios de cada thread. Fica com o sistema operacional; o programa não mexe.');
+    for (var i = 5; i <= 7; i++) add(i, 't' + (i - 5), 't', 'Temporário', 'nao', 'add  t' + (i - 5) + ', a0, a1', 'Rascunho para contas. Pode ser usado livremente, mas não sobrevive a uma chamada de função.');
+    add(8, 's0', 's', 'Salvo; também é o fp (frame pointer)', 'sim', 'sw   s0, 0(sp)  # guarda antes de usar', 'Guarda valores que precisam durar através de chamadas. Também pode marcar a base do quadro da função (fp).');
+    add(9, 's1', 's', 'Salvo', 'sim', 'mv   s1, a0     # guarda um valor por muito tempo', 'Para valores que precisam continuar valendo depois de chamar outras funções.');
+    add(10, 'a0', 'a', 'Argumento 1 e valor de retorno', 'nao', 'li   a0, 5      # 1º argumento\njal  ra, func   # volta em a0', 'Leva o 1º argumento e traz o resultado da função.');
+    add(11, 'a1', 'a', 'Argumento 2 e 2ª parte do retorno', 'nao', 'li   a1, 8      # 2º argumento', 'Leva o 2º argumento. Também devolve a parte alta de um resultado de 64 bits.');
+    for (i = 12; i <= 17; i++) add(i, 'a' + (i - 10), 'a', 'Argumento ' + (i - 9), 'nao', 'li   a' + (i - 10) + ', 0      # ' + (i - 9) + 'º argumento', 'Leva o ' + (i - 9) + 'º argumento. Mais de 8 argumentos vão pela pilha.');
+    for (i = 18; i <= 27; i++) add(i, 's' + (i - 16), 's', 'Salvo', 'sim', 'sw   s' + (i - 16) + ', 0(sp)  # guarda antes de usar', 'Para valores que precisam continuar valendo depois de chamar outras funções.');
+    for (i = 28; i <= 31; i++) add(i, 't' + (i - 25), 't', 'Temporário', 'nao', 'sub  t' + (i - 25) + ', t0, t1', 'Rascunho para contas. Pode ser usado livremente, mas não sobrevive a uma chamada de função.');
+
+    var sel = 10, filtro = '', modoNome = 'ambos';
+    var banco = $('banco');
+    var btns = R.map(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'reg g-' + r.g; b.dataset.i = r.n;
+      b.addEventListener('click', function () { escolher(r.n, true); });
+      banco.appendChild(b); return b;
+    });
+    function rotulos() {
+      btns.forEach(function (b, k) {
+        var r = R[k];
+        var principal = modoNome === 'abi' ? r.abi : 'x' + r.n;
+        var sub = modoNome === 'ambos' ? r.abi : '';
+        b.innerHTML = principal + (sub ? '<small>' + sub + '</small>' : '');
+        b.setAttribute('aria-label', 'x' + r.n + ', ' + r.abi + ', ' + GNOME[r.g]);
+      });
+    }
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    function detalhe() {
+      var r = R[sel];
+      $('det').innerHTML =
+        '<h3><span class="tag g-' + r.g + '">x' + r.n + '</span><span class="tag g-' + r.g + '">' + r.abi + '</span></h3>' +
+        '<dl><dt>Função</dt><dd>' + r.func + '</dd>' +
+        '<dt>Grupo</dt><dd>' + GNOME[r.g] + '</dd>' +
+        '<dt>Preservado?</dt><dd>' + PRES[r.pres] + '</dd>' +
+        '<dt>Na instrução</dt><dd><span class="bits">' + r.n.toString(2).padStart(5, '0') + '</span> (5 bits = ' + r.n + ')</dd></dl>' +
+        '<p>' + r.dica + '</p>' +
+        '<pre class="codigo">' + esc(r.ex).replace(/(#.*)/g, '<span class="c">$1</span>') + '</pre>';
+      btns.forEach(function (b, k) {
+        b.setAttribute('aria-pressed', k === sel ? 'true' : 'false');
+        b.tabIndex = k === sel ? 0 : -1;
+      });
+    }
+    function escolher(n, comSom) { sel = n; detalhe(); if (comSom) som('passo'); }
+    function aplicarFiltro() {
+      btns.forEach(function (b, k) { b.classList.toggle('apagado', !!filtro && R[k].g !== filtro); });
+      document.querySelectorAll('.filtro').forEach(function (f) { f.setAttribute('aria-pressed', f.dataset.g === filtro ? 'true' : 'false'); });
+    }
+    document.querySelectorAll('.filtro').forEach(function (f) {
+      f.addEventListener('click', function () {
+        filtro = f.dataset.g; aplicarFiltro(); som('tique');
+        if (filtro && R[sel].g !== filtro) { for (var k = 0; k < 32; k++) if (R[k].g === filtro) { escolher(k); break; } }
+      });
+    });
+    document.querySelectorAll('.nome-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        modoNome = b.dataset.n; rotulos(); som('tique');
+        document.querySelectorAll('.nome-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+      });
+    });
+    banco.addEventListener('keydown', function (ev) {
+      var cols = getComputedStyle(banco).gridTemplateColumns.split(' ').length;
+      var d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[ev.key];
+      if (ev.key === 'Home') d = -sel; if (ev.key === 'End') d = 31 - sel;
+      if (d === undefined) return;
+      ev.preventDefault();
+      var n = Math.min(31, Math.max(0, sel + d));
+      escolher(n, true); btns[n].focus();
+    });
+
+    /* tabela */
+    var linhas = [], k0 = 0;
+    function intervalo(a, b) { return a === b ? R[a] : null; }
+    var grupos = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 7], [8, 8], [9, 9], [10, 11], [12, 17], [18, 27], [28, 31]];
+    var PRES_CURTO = { sim: 'Sim (salvo pela função chamada)', nao: 'Não (quem chama salva)', fixo: '—', nalo: '— (não alocável)' };
+    $('tabela').innerHTML = grupos.map(function (g) {
+      var a = R[g[0]], b = R[g[1]];
+      var xr = g[0] === g[1] ? 'x' + a.n : 'x' + a.n + '–x' + b.n;
+      var ab = g[0] === g[1] ? a.abi : a.abi + '–' + b.abi;
+      var func = { 10: 'Argumentos e valor de retorno', 12: 'Argumentos', 18: 'Salvos', 5: 'Temporários', 28: 'Temporários' }[g[0]] || a.func;
+      return '<tr class="g-' + a.g + '"><td>' + xr + '</td><td>' + ab + '</td><td>' + func + '</td><td>' + PRES_CURTO[a.pres] + '</td></tr>';
+    }).join('');
+
+    /* experimento x0 */
+    function msg(t) { $('ex-msg').innerHTML = t; }
+    $('ex-x0').addEventListener('click', function () {
+      $('v-x0').textContent = '0'; som('errado');
+      msg('<code>x0</code> continua 0. A instrução executou, mas a escrita em <code>x0</code> é descartada pelo hardware.');
+    });
+    $('ex-t0').addEventListener('click', function () {
+      $('v-t0').textContent = '7'; som('certo');
+      msg('<code>t0</code> = 0 + 7 = 7. É assim que <code>li t0, 7</code> funciona: soma a constante ao zero.');
+    });
+    $('ex-zera').addEventListener('click', function () { $('v-x0').textContent = '0'; $('v-t0').textContent = '0'; msg('Escolha uma instrução.'); som('voltar'); });
+
+    /* perguntas */
+    var Q = [
+      ['Em qual registrador uma função devolve o resultado?', ['a0', 't0', 'ra', 's0'], 0],
+      ['Qual registrador vale sempre zero?', ['x0', 'x1', 'a0', 'sp'], 0],
+      ['Onde fica o endereço de retorno depois de jal ra, func?', ['ra (x1)', 'sp (x2)', 'a0 (x10)', 'pc'], 0],
+      ['Qual registrador aponta para o topo da pilha?', ['sp (x2)', 'gp (x3)', 'fp (x8)', 'ra (x1)'], 0],
+      ['t0 é qual registrador?', ['x5', 'x0', 'x8', 'x28'], 0],
+      ['a0 é qual registrador?', ['x10', 'x0', 'x1', 'x18'], 0],
+      ['Depois de addi x0, x0, 7, quanto vale x0?', ['0', '7', '14', 'dá erro'], 0],
+      ['O 2º argumento de uma função vai em qual registrador?', ['a1', 'a2', 't1', 's1'], 0],
+      ['Uma função pode usar t3 sem guardar o valor antigo?', ['Sim, t é temporário', 'Não, precisa salvar na pilha', 'Não, t3 é só leitura', 'Só se for o último registrador'], 0],
+      ['Uma função quer usar s2. O que ela precisa fazer?', ['Salvar s2 na pilha e restaurar antes de voltar', 'Nada, pode usar à vontade', 'Pedir ao sistema operacional', 'Usar a2 no lugar'], 0],
+      ['Quantos bits a instrução usa para indicar um registrador?', ['5', '4', '8', '32'], 0],
+      ['s0 também tem outro nome. Qual?', ['fp', 'sp', 'gp', 'tp'], 0]
+    ];
+    var ordem = [], qi = 0, acertos = 0, respondida = false;
+    function embaralhar(v) { for (var i = v.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = v[i]; v[i] = v[j]; v[j] = t; } return v; }
+    function reiniciar() { ordem = embaralhar(Q.map(function (_, i) { return i; })); qi = 0; acertos = 0; mostrar(); }
+    function mostrar() {
+      respondida = false;
+      if (qi >= ordem.length) {
+        $('placar').textContent = 'Fim!';
+        $('q-txt').textContent = 'Você acertou ' + acertos + ' de ' + ordem.length + ' perguntas.';
+        $('q-opcs').innerHTML = ''; $('q-fb').textContent = ''; $('q-fb').className = 'fb';
+        $('q-prox').disabled = true; som('fim'); return;
+      }
+      var q = Q[ordem[qi]];
+      $('placar').textContent = 'Pergunta ' + (qi + 1) + ' de ' + ordem.length + ' · acertos: ' + acertos;
+      $('q-txt').textContent = q[0];
+      var ops = embaralhar(q[1].map(function (t, i) { return { t: t, certa: i === q[2] }; }));
+      $('q-opcs').innerHTML = '';
+      ops.forEach(function (o) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'opc'; b.textContent = o.t; b.dataset.certa = o.certa ? '1' : '';
+        b.addEventListener('click', function () { responder(b); });
+        $('q-opcs').appendChild(b);
+      });
+      $('q-fb').textContent = ''; $('q-fb').className = 'fb';
+      $('q-prox').disabled = true;
+    }
+    function responder(b) {
+      if (respondida) return;
+      respondida = true;
+      var ok = b.dataset.certa === '1';
+      document.querySelectorAll('.opc').forEach(function (o) {
+        o.disabled = true;
+        if (o.dataset.certa === '1') { o.classList.add('certa'); o.textContent = '✓ ' + o.textContent; }
+      });
+      if (ok) { acertos++; $('q-fb').className = 'fb ok'; $('q-fb').textContent = '✓ Isso!'; som('certo'); }
+      else { b.classList.add('errada'); b.textContent = '✗ ' + b.textContent; $('q-fb').className = 'fb erro'; $('q-fb').textContent = '✗ Não. A resposta certa está marcada em verde.'; som('errado'); }
+      $('placar').textContent = 'Pergunta ' + (qi + 1) + ' de ' + ordem.length + ' · acertos: ' + acertos;
+      $('q-prox').disabled = false; $('q-prox').focus();
+    }
+    $('q-prox').addEventListener('click', function () { qi++; mostrar(); som('passo'); var o = document.querySelector('.opc'); if (o) o.focus(); });
+    $('q-reiniciar').addEventListener('click', function () { reiniciar(); som('voltar'); });
+
+    rotulos(); aplicarFiltro(); detalhe(); reiniciar();
+  })();
+  </script>
+</body>
+</html>

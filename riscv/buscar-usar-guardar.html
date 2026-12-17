@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscar, usar, guardar — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .etapas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0; }
+    .etapa-btn {
+      border: 2px solid var(--brand-green); background: var(--bg-card); color: var(--text-main);
+      border-radius: 50px; padding: 0.35rem 0.85rem; font-weight: 700; font-size: 0.88rem; cursor: pointer; min-height: 40px;
+    }
+    .etapa-btn[aria-current="step"] { background: var(--brand-green); color: #fff; }
+    html.dark .etapa-btn[aria-current="step"] { background: #5E8B74; }
+    .etapa-btn:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+    pre.codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.9rem 1rem; margin: 0;
+      font: 0.95rem/1.7 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    pre.codigo .ln { display: block; margin: 0 -1rem; padding: 0 1rem; transition: background-color 0.3s ease; }
+    pre.codigo .ln.hl { background: rgba(239, 105, 45, 0.45); }
+    pre.codigo .c { color: #9bc0ae; }
+
+    .palco { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr); gap: 0.4rem; align-items: center; }
+    .caixa { border: 2px solid var(--border-color); border-radius: 12px; padding: 0.8rem; background: var(--bg-card); }
+    .caixa h3 { font-size: 0.98rem; color: var(--brand-green); margin-bottom: 0.1rem; }
+    html.dark .caixa h3 { color: #9bc0ae; }
+    .caixa .sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.6rem; }
+    .reg, .cel {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
+      border-radius: 8px; padding: 0.45rem 0.6rem; margin-top: 0.35rem;
+      font: 800 0.98rem ui-monospace, Menlo, Consolas, monospace;
+      background: var(--code-bg); border: 2px solid var(--border-color);
+      transition: box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+    .reg .nome { color: var(--text-muted); }
+    .cel .end { color: var(--text-muted); font-size: 0.82rem; }
+    .cel .rot { display: block; font: 600 0.7rem system-ui, sans-serif; color: var(--text-muted); }
+    .alvo { box-shadow: 0 0 0 3px var(--brand-orange); border-color: var(--brand-orange); }
+    .mudou { background: rgba(239, 105, 45, 0.18); }
+    .ula {
+      margin-top: 0.6rem; border: 2px dashed var(--ac-verde-3); border-radius: 10px; padding: 0.45rem 0.6rem;
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; text-align: center; min-height: 2.6rem;
+    }
+    .ula.ativa { border-style: solid; border-color: var(--brand-orange); }
+    .ula small { display: block; font: 700 0.72rem system-ui, sans-serif; color: var(--text-muted); }
+
+    /* barramento com a ficha que desliza */
+    .bus { position: relative; height: 3rem; }
+    .bus::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--ac-verde-3); }
+    .bus .rotulo { position: absolute; left: 0; right: 0; top: -1.1rem; text-align: center; font-size: 0.7rem; color: var(--text-muted); }
+    .ficha {
+      position: absolute; top: 50%; margin-top: -0.95rem; height: 1.9rem; min-width: 2.2rem; padding: 0 0.35rem;
+      border-radius: 50%; display: none; align-items: center; justify-content: center;
+      font: 800 0.8rem ui-monospace, Menlo, Consolas, monospace; color: #fff; background: var(--brand-orange);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .ficha.end { border-radius: 6px; background: var(--brand-green); }
+    html.dark .ficha.end { background: #5E8B74; }
+    .ficha.ida { display: flex; animation: ida 1.1s ease-in-out forwards; }
+    .ficha.volta { display: flex; animation: volta 1.1s ease-in-out forwards; }
+    @keyframes ida { from { left: 0; transform: translateX(0); } to { left: 100%; transform: translateX(-100%); } }
+    @keyframes volta { from { left: 100%; transform: translateX(-100%); } to { left: 0; transform: translateX(0); } }
+    html.sem-movimento .ficha.ida { animation: none; left: 100%; transform: translateX(-100%); }
+    html.sem-movimento .ficha.volta { animation: none; left: 0; }
+    html.sem-movimento .reg, html.sem-movimento .cel, html.sem-movimento pre.codigo .ln { transition: none; }
+
+    .contador { margin-top: 0.8rem; font-size: 0.9rem; color: var(--text-muted); }
+    .contador b { color: var(--text-main); }
+    @media (max-width: 560px) {
+      .palco { grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); gap: 0.2rem; }
+      .caixa { padding: 0.45rem; }
+      .caixa h3 { font-size: 0.88rem; }
+      .reg, .cel { font-size: 0.8rem; padding: 0.35rem 0.35rem; gap: 0.2rem; }
+      .cel .end { font-size: 0.68rem; }
+      .cel .rot { font-size: 0.6rem; }
+      .ficha { min-width: 1.8rem; font-size: 0.68rem; }
+      .bus .rotulo { display: none; }
+    }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🥫 Buscar, usar, guardar</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Buscar, usar, guardar
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Buscar, usar, guardar</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">
+      Como o processador executa <code>estoque[2] = estoque[2] - 1</code>? O valor sai da memória (a despensa),
+      vai para um registrador (a tábua), é alterado e volta. Avance um passo de cada vez.
+    </p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (lw, addi e sw)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Load/store</strong>
+          No RISC-V a ULA só faz contas com registradores. Para mexer num dado da memória, é preciso trazê-lo (<em>load</em>), calcular e devolvê-lo (<em>store</em>).
+        </div>
+        <div class="theory-card">
+          <strong>lw rd, desl(base)</strong>
+          Lê 4 bytes da memória no endereço <code>base + desl</code> e coloca em <code>rd</code>. Ex.: <code>lw t0, 8(a0)</code> faz <code>t0 ← mem[a0 + 8]</code>.
+        </div>
+        <div class="theory-card">
+          <strong>sw rs, desl(base)</strong>
+          Grava o valor de <code>rs</code> na memória em <code>base + desl</code>. Atenção: aqui o registrador da esquerda é a <em>origem</em>, não o destino.
+        </div>
+        <div class="theory-card">
+          <strong>addi rd, rs, imm</strong>
+          <code>rd = rs + imm</code>. Não existe <code>subi</code>: para subtrair uma constante, some um valor negativo (<code>addi t0, t0, -1</code>).
+        </div>
+        <div class="theory-card">
+          <strong>De onde vem o 8?</strong>
+          <code>estoque[2]</code> fica em <code>base + 2 × 4</code>, porque cada <code>int</code> tem 4 bytes. O deslocamento é sempre contado em bytes.
+        </div>
+        <div class="theory-card">
+          <strong>Por que não direto na memória?</strong>
+          O registrador está dentro do processador e responde em 1 ciclo. A memória está longe, do outro lado do barramento, e demora muito mais.
+        </div>
+      </div>
+    </details>
+
+    <nav class="etapas" id="etapas" aria-label="Passos"></nav>
+
+    <div class="layout">
+      <section class="ac-card" aria-label="Código">
+        <pre class="codigo" id="codigo"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+      </section>
+
+      <section class="ac-card" aria-label="Processador e memória">
+        <div class="palco">
+          <div class="caixa">
+            <h3>Processador</h3>
+            <p class="sub">registradores = a tábua</p>
+            <div class="reg" id="r-a0"><span class="nome">a0</span><span>0x1000</span></div>
+            <div class="reg" id="r-t0"><span class="nome">t0</span><span id="v-t0">?</span></div>
+            <div class="ula" id="ula"><small>ULA</small><span id="ula-txt">—</span></div>
+          </div>
+          <div class="bus" aria-hidden="true">
+            <span class="rotulo">barramento</span>
+            <span class="ficha" id="ficha"></span>
+          </div>
+          <div class="caixa">
+            <h3>Memória</h3>
+            <p class="sub">a despensa</p>
+            <div id="mem"></div>
+          </div>
+        </div>
+        <p class="contador" aria-live="polite">Idas à memória: <b id="idas">0</b> · contas na ULA: <b id="contas">0</b></p>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-rep">↻ Repetir o passo</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Use logo depois da pergunta central (“como o processador transforma <code>estoque[2] = estoque[2] − 1</code> em passos?”), ou no fechamento, para responder a ela.</li>
+        <li>Antes do passo 2, pergunte: qual valor vai chegar em <code>t0</code>? Antes do passo 4: o que muda na memória?</li>
+        <li>Pergunta extra: e se fosse <code>estoque[3]</code>? (deslocamento 12, endereço 0x100C)</li>
+        <li>Depois, a turma repete o mesmo código no simulador, passo a passo, e vê a memória mudar de 7 para 6.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+
+    var LINHAS = [
+      '<span class="c">// em C</span>',
+      'estoque[2] = estoque[2] - 1;',
+      '',
+      '<span class="c"># em RISC-V (a0 = &amp;estoque[0])</span>',
+      'lw   t0, 8(a0)     <span class="c"># buscar</span>',
+      'addi t0, t0, -1    <span class="c"># usar</span>',
+      'sw   t0, 8(a0)     <span class="c"># guardar</span>'
+    ];
+    var EST = [12, 30, 7, 0];
+
+    /* Estado depois de cada passo: t0, valor de estoque[2], idas, contas, linha destacada, ficha, ula */
+    var P = [
+      { nome: '1. A pergunta', hl: 1, t0: '?', e2: 7, idas: 0, contas: 0, alvo: true,
+        txt: '<h3>O ponto de partida</h3><p><code>estoque[2]</code> vale 7 e está na memória, no endereço <code>0x1008</code>. A ULA não alcança a memória: só faz contas com registradores. Então são 3 passos: <strong>buscar, usar, guardar</strong>.</p>' },
+      { nome: '2. Endereço', hl: 4, t0: '?', e2: 7, idas: 0, contas: 0, alvo: true, ficha: ['ida', 'end', '0x1008'],
+        txt: '<h3>Calcular o endereço</h3><p><code>lw t0, 8(a0)</code> começa somando a base com o deslocamento: <code>0x1000 + 8 = 0x1008</code>. O 8 é <code>2 × 4</code>: o índice 2 vezes o tamanho de um <code>int</code>. O endereço vai pelo barramento até a memória.</p>' },
+      { nome: '3. lw: buscar', hl: 4, t0: '7', e2: 7, idas: 1, contas: 0, alvo: true, mudouT0: true, ficha: ['volta', 'dado', '7'],
+        txt: '<h3>lw: buscar na despensa</h3><p>A memória devolve o valor guardado em <code>0x1008</code>. O 7 atravessa o barramento e chega em <code>t0</code>. Esta é a parte lenta: uma ida até a memória.</p>' },
+      { nome: '4. addi: usar', hl: 5, t0: '6', e2: 7, idas: 1, contas: 1, ula: true, mudouT0: true,
+        txt: '<h3>addi: usar na tábua</h3><p>A conta acontece dentro do processador: <code>t0 = 7 + (−1) = 6</code>. Rápido, sem tocar na memória. Não existe <code>subi</code>: subtrair 1 é somar −1.</p><p>Repare: a memória ainda guarda 7.</p>' },
+      { nome: '5. sw: guardar', hl: 6, t0: '6', e2: 6, idas: 2, contas: 1, alvo: true, mudouMem: true, ficha: ['ida', 'dado', '6'],
+        txt: '<h3>sw: guardar de volta</h3><p>O 6 sai de <code>t0</code> e é gravado em <code>0x1008</code>, junto com o endereço. Atenção: no <code>sw</code>, <code>t0</code> é a <em>origem</em> do valor.</p>' },
+      { nome: '6. Pronto', hl: 1, t0: '6', e2: 6, idas: 2, contas: 1, mudouMem: true,
+        txt: '<h3>Pronto: estoque[2] = 6</h3><p>Uma linha de C virou 3 instruções: <strong>buscar</strong> (<code>lw</code>), <strong>usar</strong> (<code>addi</code>) e <strong>guardar</strong> (<code>sw</code>). Foram 2 idas à memória e 1 conta na ULA.</p>' }
+    ];
+    var passo = 0;
+
+    var nav = $('etapas');
+    P.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'etapa-btn'; b.textContent = p.nome;
+      b.addEventListener('click', function () { ir(i); });
+      nav.appendChild(b);
+    });
+
+    function h4(n) { return '0x' + (0x1000 + n).toString(16).toUpperCase(); }
+    function desenhar() {
+      var p = P[passo];
+      $('codigo').innerHTML = LINHAS.map(function (l, i) { return '<span class="ln' + (i === p.hl ? ' hl' : '') + '">' + (l || ' ') + '</span>'; }).join('');
+      $('mem').innerHTML = EST.map(function (v, i) {
+        var val = i === 2 ? p.e2 : v;
+        var cls = 'cel' + (i === 2 && p.alvo ? ' alvo' : '') + (i === 2 && p.mudouMem ? ' mudou' : '');
+        return '<div class="' + cls + '"><span class="end">' + h4(i * 4) + '<span class="rot">estoque[' + i + ']</span></span><span>' + val + '</span></div>';
+      }).join('');
+      $('v-t0').textContent = p.t0;
+      $('r-t0').className = 'reg' + (p.mudouT0 ? ' mudou alvo' : '') + (passo === 4 ? ' alvo' : '');
+      $('r-a0').className = 'reg' + (passo === 1 ? ' alvo' : '');
+      $('ula').className = 'ula' + (p.ula ? ' ativa' : '');
+      $('ula-txt').textContent = p.ula ? '7 + (−1) = 6' : '—';
+      $('idas').textContent = p.idas; $('contas').textContent = p.contas;
+      $('explica').innerHTML = p.txt;
+      nav.querySelectorAll('.etapa-btn').forEach(function (b, i) { if (i === passo) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === P.length - 1;
+      animarFicha();
+    }
+    function animarFicha() {
+      var f = $('ficha'), p = P[passo];
+      f.className = 'ficha'; void f.offsetWidth;
+      if (!p.ficha) { f.textContent = ''; return; }
+      f.textContent = p.ficha[2];
+      f.className = 'ficha ' + p.ficha[0] + (p.ficha[1] === 'end' ? ' end' : '');
+    }
+    function ir(i) {
+      if (i < 0 || i >= P.length) return;
+      var avancou = i > passo; passo = i; desenhar();
+      som(passo === P.length - 1 ? 'fim' : (avancou ? 'passo' : 'voltar'));
+    }
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1); });
+    $('bt-rep').addEventListener('click', function () { animarFicha(); som('tique'); });
+    $('bt-zero').addEventListener('click', function () { passo = 0; desenhar(); som('voltar'); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1); }
+    });
+    desenhar();
+  })();
+  </script>
+</body>
+</html>

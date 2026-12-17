@@ -9,6 +9,7 @@ Todo caminho é relativo.
 - `index.html` — página inicial.
 - `animacoes/` — uma página autônoma por animação, mais `animacoes/index.html`.
 - `praticas/` — práticas de aula (páginas autônomas), mais `praticas/index.html`.
+- `riscv/` — seção de consulta sobre a ISA RISC-V (registradores etc.), mais `riscv/index.html`. Mesmo padrão de tela das animações; Voltar leva a `riscv/index.html`.
 - `css/basecoat.css`, `css/styles.css` — base copiada do site de Sistemas Operacionais (não editar).
 - `css/animacoes.css` — estilos compartilhados das animações (cores do modelo de slides “Quadrados”).
 - `js/tema.js` — tema claro/escuro, som (Web Audio, `AC.som`), zoom de 50% a 150% e “sem movimento”.
