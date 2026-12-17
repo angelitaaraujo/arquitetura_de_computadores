@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca de instruções — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .circuito { display: grid; grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1.5fr); gap: 0.5rem 0.2rem; align-items: center; }
+    @media (max-width: 560px) { .circuito { grid-template-columns: minmax(0, 1fr); } .seta-fio { transform: rotate(90deg); justify-self: center; } }
+    .bloco {
+      display: block; width: 100%; text-align: left; font: inherit; color: var(--text-main); cursor: pointer;
+      background: var(--bg-card); border: 3px solid var(--border-color); border-radius: 12px; padding: 0.6rem 0.8rem; min-height: 44px;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .bloco b { display: block; font-size: 1rem; }
+    .bloco small { color: var(--text-muted); }
+    .bloco.ativo { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.12); }
+    .bloco.ativo b::before { content: '▶ '; color: var(--brand-orange); }
+    .bloco .valor { font: 800 1.15rem ui-monospace, Menlo, Consolas, monospace; display: block; margin-top: 0.2rem; }
+    .seta-fio { text-align: center; font-size: 1.4rem; color: var(--text-muted); font-weight: 800; }
+    .seta-fio.ativo { color: var(--brand-orange); }
+    .mem-linhas { margin-top: 0.4rem; display: grid; gap: 0.25rem; }
+    .mem-l {
+      display: flex; gap: 0.5rem; padding: 0.2rem 0.45rem; border-radius: 6px; border: 2px solid transparent;
+      font: 700 0.85rem ui-monospace, Menlo, Consolas, monospace; background: var(--code-bg);
+    }
+    .mem-l .e { color: var(--text-muted); min-width: 3.4rem; }
+    .mem-l .a { color: var(--text-muted); margin-left: auto; font-weight: 600; }
+    .mem-l.apontada { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.18); }
+    .mem-l.apontada .e::before { content: '▶'; margin-right: 0.2rem; color: var(--brand-orange); }
+    .rot-volta { grid-column: 3; }
+    @media (max-width: 560px) { .rot-volta { grid-column: auto; } }
+    .fio { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.4rem; }
+    .fio .rot { font-weight: 800; font-size: 0.9rem; color: var(--text-muted); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 0.35rem; border: 2px solid var(--brand-orange); background: var(--bg-card);
+      padding: 0.2rem 0.6rem; font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-main); cursor: pointer; min-height: 44px;
+    }
+    .chip.dado { border-radius: 999px; }      /* círculo/pílula = endereço ou dado */
+    .chip.instr { border-radius: 4px; }       /* quadrado = instrução */
+    .chip:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .chip .tp { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); font-family: inherit; }
+    .inspetor { border: 2px dashed var(--brand-green); border-radius: 10px; padding: 0.7rem 0.9rem; margin-top: 0.8rem; min-height: 6.5rem; }
+    .inspetor h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+    .bits { font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; word-spacing: 0.5em; overflow-wrap: anywhere; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    html.sem-movimento .bloco, html.sem-movimento .mem-l { transition: none; }
+  </style>
+  <link rel="stylesheet" href="../css/acessibilidade.css">
+  <script src="../js/acessibilidade.js" defer></script>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>📥 Busca de instruções</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Busca de instruções
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Busca de instruções</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Antes de executar, o processador precisa <strong>buscar</strong> a instrução. Quem participa: o PC, a memória de instruções e um somador. Avance um passo de cada vez.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (busca de instruções)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>PC</strong>
+          O <em>program counter</em> é um registrador de 32 bits. Guarda o <strong>endereço</strong> da próxima instrução.
+        </div>
+        <div class="theory-card">
+          <strong>Memória de instruções</strong>
+          Recebe um endereço e devolve a instrução guardada nele. Cada instrução do RV32I ocupa 4 bytes (32 bits).
+        </div>
+        <div class="theory-card">
+          <strong>Somador PC + 4</strong>
+          Soma o PC com a constante 4 e calcula o endereço da instrução seguinte: <code>0x0000, 0x0004, 0x0008...</code>
+        </div>
+        <div class="theory-card">
+          <strong>Barramento (fios)</strong>
+          O endereço sai do PC para a memória; a instrução sai da memória para o resto do processador; o resultado do somador volta ao PC.
+        </div>
+        <div class="theory-card">
+          <strong>Ciclo de busca</strong>
+          Em cada ciclo: o PC aponta, a memória entrega, o somador calcula PC + 4 e, no fim do ciclo, o PC recebe o novo valor.
+        </div>
+      </div>
+    </details>
+
+    <div class="layout">
+      <section class="ac-card" aria-label="Circuito de busca">
+        <div class="circuito" id="circuito"></div>
+        <div class="inspetor" id="inspetor" aria-live="polite"></div>
+        <p class="ac-dica" style="margin-top:0.5rem">Passe o mouse, toque ou use <span class="ac-tecla">Tab</span> e <span class="ac-tecla">Enter</span> em um bloco ou valor para ver o conteúdo.</p>
+      </section>
+      <section class="ac-card" aria-label="Explicação">
+        <div class="ac-explica" id="explica" aria-live="polite" style="min-height:0"></div>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas" data-avancado>
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Antes de cada passo, pergunte: qual será o valor no próximo fio?</li>
+        <li>Pergunta extra: se as instruções tivessem 2 bytes, qual seria a constante do somador?</li>
+        <li>Ligação com a próxima aula: o que sai da memória é separado em campos pelo decodificador.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function hx(n, d) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    function bin32(n) { return (n >>> 0).toString(2).padStart(32, '0').replace(/(.{4})(?=.)/g, '$1 '); }
+
+    /* Programa de exemplo (genérico). Codificações RV32I conferidas à mão. */
+    var MEM = [
+      { end: 0x0000, w: 0x00A00293, asm: 'addi t0, x0, 10' },
+      { end: 0x0004, w: 0x01400313, asm: 'addi t1, x0, 20' },
+      { end: 0x0008, w: 0x006283B3, asm: 'add  t2, t0, t1' },
+      { end: 0x000C, w: 0x00752023, asm: 'sw   t2, 0(a0)' }
+    ];
+    var PASSOS_POR_INSTR = 4, passo = 0, total = MEM.length * PASSOS_POR_INSTR;
+
+    /* O que cada elemento mostra no inspetor (hover, foco ou toque). */
+    function info(chave, est) {
+      var i = est.i, m = MEM[i], prox = (m.end + 4) >>> 0;
+      var d = {
+        pc:   { t: 'PC (registrador)', v: m.end, tipo: 'endereço', txt: 'Guarda o endereço da instrução que será buscada neste ciclo.' },
+        mem:  { t: 'Memória de instruções', v: null, txt: 'Guarda o programa. Recebe um endereço e devolve a instrução que está nele.' },
+        soma: { t: 'Somador (PC + 4)', v: prox, tipo: 'endereço', txt: 'Soma o PC com 4: ' + hx(m.end) + ' + 4 = ' + hx(prox) + '.' },
+        fAddr:{ t: 'Fio: endereço (PC → memória)', v: m.end, tipo: 'endereço', txt: 'Leva o valor do PC até a memória de instruções.' },
+        fInst:{ t: 'Fio: instrução (memória → processador)', v: m.w, tipo: 'instrução', txt: 'Leva os 32 bits da instrução para o resto do processador.' },
+        fSoma:{ t: 'Fio: PC + 4 (somador → PC)', v: prox, tipo: 'endereço', txt: 'Devolve ao PC o endereço da próxima instrução.' }
+      }[chave];
+      return d;
+    }
+    function inspetor(chave, est) {
+      var d = info(chave, est), h = '<h3>' + d.t + '</h3>';
+      if (d.v !== null && d.v !== undefined) {
+        h += '<p>Valor: <code>' + hx(d.v, d.tipo === 'instrução' ? 8 : 4) + '</code> = <strong>' + (d.v >>> 0) + '</strong> em decimal</p>';
+        if (d.tipo === 'instrução') h += '<p data-avancado>Em bits: <span class="bits">' + bin32(d.v) + '</span></p><p>Instrução: <code>' + MEM[est.i].asm + '</code></p>';
+      }
+      h += '<p>' + d.txt + '</p>';
+      $('inspetor').innerHTML = h;
+    }
+
+    /* Estado do passo: i = instrução atual, k = 0..3 */
+    function estado(p) { return { i: Math.floor(p / PASSOS_POR_INSTR), k: p % PASSOS_POR_INSTR }; }
+    var TXT = [
+      function (e) { return '<h3>1. O PC aponta</h3><p>O <strong>PC</strong> guarda <code>' + hx(MEM[e.i].end) + '</code>. É o endereço da instrução <code>' + MEM[e.i].asm.replace(/</g, '&lt;') + '</code>. O PC manda esse endereço pelo fio para a memória.</p>'; },
+      function (e) { return '<h3>2. A memória entrega a instrução</h3><p>A <strong>memória de instruções</strong> recebe o endereço e devolve a palavra de 32 bits <code>' + hx(MEM[e.i].w, 8) + '</code>. Esse valor segue para o resto do processador.</p>'; },
+      function (e) { return '<h3>3. O somador calcula PC + 4</h3><p>Ao mesmo tempo, o <strong>somador</strong> calcula <code>' + hx(MEM[e.i].end) + ' + 4 = ' + hx(MEM[e.i].end + 4) + '</code>. Por que 4? Cada instrução ocupa 4 bytes.</p>'; },
+      function (e) { return '<h3>4. O PC recebe o novo valor</h3><p>No fim do ciclo, o PC passa a valer <code>' + hx(MEM[e.i].end + 4) + '</code>. ' + (e.i === MEM.length - 1 ? 'Este foi o último ciclo do exemplo. Clique em Recomeçar para ver de novo.' : 'O ciclo recomeça com a próxima instrução.') + '</p>'; }
+    ];
+
+    function desenhar() {
+      var e = estado(passo), m = MEM[e.i], k = e.k;
+      var pcValor = k === 3 ? m.end + 4 : m.end;
+      var ativoPC = k === 0 || k === 3, ativoMem = k === 0 || k === 1, ativoSoma = k === 2;
+      var chip = function (id, cls, tp, txt) { return '<button type="button" class="chip ' + cls + '" data-i="' + id + '"><span class="tp">' + tp + '</span>' + txt + '</button>'; };
+      var linhas = MEM.map(function (r) {
+        return '<div class="mem-l' + (r.end === m.end && k <= 2 ? ' apontada' : '') + '"><span class="e">' + hx(r.end) + '</span><span>' + hx(r.w, 8) + '</span><span class="a">' + r.asm.replace(/</g, '&lt;') + '</span></div>';
+      }).join('');
+      $('circuito').innerHTML =
+        '<button type="button" class="bloco' + (ativoPC ? ' ativo' : '') + '" data-i="pc"><b>PC</b><small>endereço atual</small><span class="valor">' + hx(pcValor) + '</span></button>' +
+        '<span class="seta-fio' + (k === 0 ? ' ativo' : '') + '" aria-hidden="true">➜</span>' +
+        '<button type="button" class="bloco' + (ativoMem ? ' ativo' : '') + '" data-i="mem"><b>Memória de instruções</b><small>endereço entra, instrução sai</small><span class="mem-linhas">' + linhas + '</span></button>' +
+        '<button type="button" class="bloco' + (ativoSoma ? ' ativo' : '') + '" data-i="soma"><b>Somador</b><small>PC + 4</small><span class="valor">' + (k >= 2 ? hx(m.end + 4) : '—') + '</span></button>' +
+        '<span class="seta-fio' + (k === 3 ? ' ativo' : '') + '" aria-hidden="true">⬅</span>' +
+        '<span class="rot rot-volta">' + (k === 3 ? 'o resultado volta ao PC' : '&nbsp;') + '</span>' +
+        '<div class="fio" aria-label="Valores nos fios"><span class="rot">Nos fios:</span>' +
+          (k === 0 ? chip('fAddr', 'dado', '● endereço', hx(m.end)) : '') +
+          (k === 1 ? chip('fInst', 'instr', '■ instrução', hx(m.w, 8)) : '') +
+          (k >= 2 ? chip('fSoma', 'dado', '● PC + 4', hx(m.end + 4)) : '') +
+        '</div>';
+      $('explica').innerHTML = TXT[k](e);
+      $('progresso').textContent = 'Passo ' + (passo + 1) + ' de ' + total + ' · instrução ' + (e.i + 1) + ' de ' + MEM.length;
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === total - 1;
+      var padrao = ['fAddr', 'fInst', 'fSoma', 'fSoma'][k];
+      inspetor(padrao, e);
+      /* inspetor por mouse, foco e toque */
+      $('circuito').querySelectorAll('[data-i]').forEach(function (el) {
+        var f = function () { inspetor(el.getAttribute('data-i'), estado(passo)); };
+        el.addEventListener('mouseenter', f); el.addEventListener('focus', f); el.addEventListener('click', f);
+      });
+    }
+    function ir(p, comSom) {
+      if (p < 0 || p >= total) return;
+      var av = p > passo; passo = p; desenhar();
+      if (comSom) som(passo === total - 1 ? 'fim' : (av ? 'passo' : 'voltar'));
+    }
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1, true); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1, true); });
+    $('bt-zero').addEventListener('click', function () { passo = 0; desenhar(); som('voltar'); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
+    });
+    desenhar();
+  })();
+  </script>
+</body>
+</html>
