@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Montar o beq — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .cenarios { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+    .cenarios .lab { font-weight: 800; }
+    .cen-btn {
+      border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.45rem 0.85rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; min-height: 44px;
+    }
+    .cen-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .cen-btn:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.7rem 0; margin: 0;
+      font: 0.9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    .codigo .ln { display: flex; gap: 0.6rem; padding: 0 0.9rem; white-space: pre; transition: background-color 0.25s ease; }
+    .codigo .ln .end { color: #7f9c8e; min-width: 3.4rem; flex-shrink: 0; }
+    .codigo .ln .mk { flex-shrink: 0; width: 1.1rem; color: #F2A06B; font-weight: 800; }
+    .codigo .ln.hl { background: rgba(239, 105, 45, 0.42); }
+    .codigo .ln.pulada { opacity: 0.4; text-decoration: line-through; }
+    .codigo .c { color: #9bc0ae; }
+    .codigo .tag-ra { color: #9BD3F5; font-weight: 800; }
+    .regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.4rem; }
+    .rg {
+      display: flex; justify-content: space-between; gap: 0.4rem; border-radius: 8px; padding: 0.4rem 0.6rem;
+      background: var(--code-bg); border: 2px solid var(--border-color);
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; transition: background-color 0.25s ease;
+    }
+    .rg .n { color: var(--text-muted); }
+    .rg.mudou { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.16); }
+    .rg.pc { border-color: var(--brand-green); }
+    .painel-tit { font-size: 0.95rem; color: var(--brand-green); font-weight: 800; margin: 0.9rem 0 0.4rem; }
+    html.dark .painel-tit { color: #9bc0ae; }
+    .painel-tit:first-child { margin-top: 0; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    html.sem-movimento .codigo .ln, html.sem-movimento .rg { transition: none; }
+
+    .bits { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+    .bit { width: 1.75rem; text-align: center; border-radius: 5px; padding: 0.2rem 0; background: var(--code-bg); border: 1px solid var(--border-color);
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; }
+    .bit small { display: block; font: 600 0.58rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); }
+    .bit.descartado { opacity: 0.35; text-decoration: line-through; }
+    .k12 { background: #6A1B9A; color: #fff; } .k11 { background: #1565C0; color: #fff; }
+    .k105 { background: #2E7D32; color: #fff; } .k41 { background: #C4501A; color: #fff; }
+    .k12 small, .k11 small, .k105 small, .k41 small { color: #fff; opacity: 0.9; }
+    .vazio { color: var(--text-muted); }
+    .inst { display: grid; grid-template-columns: 7fr 5fr 5fr 3fr 5fr 7fr; gap: 0.3rem; }
+    .campo { border: 2px solid var(--border-color); border-radius: 8px; padding: 0.3rem; }
+    .campo .nome { font: 700 0.7rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); text-align: center; margin-bottom: 0.2rem; }
+    .campo .bits { flex-wrap: nowrap; justify-content: center; gap: 0.12rem; }
+    .campo .bit { width: auto; flex: 1; min-width: 0; font-size: 0.8rem; padding: 0.15rem 0; }
+    .campo .bit small { font-size: 0.5rem; }
+    .campo.ativo { border-color: var(--brand-orange); }
+    @media (max-width: 700px) { .inst { grid-template-columns: 1fr 1fr 1fr; } }
+    .resultado { font: 800 1.05rem ui-monospace, Menlo, Consolas, monospace; margin-top: 0.7rem; word-break: break-all; }
+    .resultado .hexa { color: var(--brand-orange); font-size: 1.3rem; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🧩 Montar o beq</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Montar o beq
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Montar o beq</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Como <code>beq t0, t1, fim</code> vira 32 bits: a distância até o rótulo é calculada e espalhada pelos campos do formato B. Avance um passo de cada vez.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (formato B)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Formato B</strong>
+          Usado por <code>beq, bne, blt, bge, bltu, bgeu</code>: <code>imm[12|10:5] | rs2 | rs1 | funct3 | imm[4:1|11] | opcode</code>, total 32 bits.
+        </div>
+        <div class="theory-card">
+          <strong>Relativo ao PC</strong>
+          <code>destino = endereço do desvio + deslocamento</code>. Por isso o mesmo código funciona em qualquer endereço da memória.
+        </div>
+        <div class="theory-card">
+          <strong>13 bits, sempre par</strong>
+          O deslocamento tem 13 bits com sinal, mas o bit 0 é sempre 0 e não é guardado. Alcance: −4096 a +4094 bytes.
+        </div>
+        <div class="theory-card">
+          <strong>Por que embaralhado?</strong>
+          O bit de sinal fica sempre no bit 31 (como em todos os formatos) e os outros bits coincidem ao máximo com o formato S. Menos fios e multiplexadores no hardware.
+        </div>
+        <div class="theory-card">
+          <strong>E o jal?</strong>
+          Formato J: 21 bits de deslocamento, alcance de ±1 MiB. Para desviar mais longe, inverte-se a condição e usa-se um <code>jal</code>.
+        </div>
+      </div>
+    </details>
+
+    <div class="cenarios" role="radiogroup" aria-label="Desvio">
+      <span class="lab">Desvio:</span>
+      <button type="button" class="cen-btn" role="radio" data-c="f" aria-checked="true">para frente (+12)</button>
+      <button type="button" class="cen-btn" role="radio" data-c="t" aria-checked="false">para trás (−12)</button>
+    </div>
+
+    <div class="layout">
+      <section class="ac-card" aria-label="Código">
+        <pre class="codigo" id="codigo"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+      </section>
+      <section class="ac-card" aria-label="Codificação">
+        <p class="painel-tit">Deslocamento em 13 bits (complemento de 2)</p>
+        <div class="bits" id="imm"></div>
+        <p class="painel-tit">Instrução de 32 bits (formato B)</p>
+        <div class="inst" id="inst"></div>
+        <div class="resultado" id="res" aria-live="polite"></div>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Peça a distância antes do passo 1. Depois troque para “para trás” e pergunte o que muda nos bits.</li>
+        <li>Confira o resultado no simulador: a janela de montagem mostra o mesmo hexadecimal.</li>
+        <li>Opcional: os detalhes dos formatos voltam na aula de formatos de instrução.</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function hx(n, d) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    /* Linhas de código: [endereço ou null, texto com comentário após #] */
+    function codigo(alvo, linhas, opc) {
+      opc = opc || {};
+      $(alvo).innerHTML = linhas.map(function (l, i) {
+        var t = l[1].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(#.*|\/\/.*)$/, '<span class="c">$1</span>');
+        var cls = 'ln' + (opc.hl && opc.hl.indexOf(i) >= 0 ? ' hl' : '') + (opc.puladas && opc.puladas.indexOf(i) >= 0 ? ' pulada' : '');
+        var mk = i === opc.pc ? '▶' : '';
+        var extra = opc.ra === i ? ' <span class="tag-ra">↩ ra</span>' : '';
+        return '<span class="' + cls + '"><span class="mk" aria-hidden="true">' + mk + '</span>' +
+          (l[0] === null ? '' : '<span class="end">' + (l[0] === '' ? '' : hx(l[0])) + '</span>') + '<span>' + (t || ' ') + extra + '</span></span>';
+      }).join('');
+    }
+    function regs(alvo, lista, mudou) {
+      $(alvo).innerHTML = lista.map(function (r) {
+        return '<div class="rg' + (mudou && mudou.indexOf(r[0]) >= 0 ? ' mudou' : '') + (r[0] === 'PC' ? ' pc' : '') + '"><span class="n">' + r[0] + '</span><span>' + r[1] + '</span></div>';
+      }).join('');
+    }
+
+    var S = [], passo = 0;
+    function ir(i, comSom) {
+      if (i < 0 || i >= S.length) return;
+      var av = i > passo; passo = i; desenhar(S[passo]);
+      $('explica').innerHTML = S[passo].txt;
+      $('progresso').textContent = 'Passo ' + (passo + 1) + ' de ' + S.length;
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === S.length - 1;
+      if (comSom) som(passo === S.length - 1 ? 'fim' : (av ? 'passo' : 'voltar'));
+    }
+    function reiniciar() { S = construir(); passo = 0; ir(0); }
+
+    var cenario = 'f';
+    var RS1 = 5, RS2 = 6, OP = 0x63;
+    function construir() {
+      var frente = cenario === 'f';
+      var de = frente ? 0x10 : 0x1C, para = frente ? 0x1C : 0x10, d = para - de;
+      var imm = d & 0x1FFF;
+      function ib(k) { return (imm >> k) & 1; }
+      var inst = ((ib(12) << 31) | (((imm >> 5) & 0x3F) << 25) | (RS2 << 20) | (RS1 << 15) | (((imm >> 1) & 0xF) << 8) | (ib(11) << 7) | OP) >>> 0;
+      var base = { frente: frente, de: de, para: para, d: d, imm: imm, inst: inst };
+      var bin13 = imm.toString(2).padStart(13, '0');
+      var T = [
+        '<h3>O desvio não guarda o endereço</h3><p>O <code>beq</code> em <code>' + hx(de) + '</code> precisa chegar em <code>' + hx(para) + '</code>. Um endereço inteiro (32 bits) não cabe na instrução junto com opcode e registradores. A instrução guarda só a <strong>distância</strong>.</p>',
+        '<h3>1. Calcular a distância</h3><p><code>destino − endereço do desvio = ' + hx(para) + ' − ' + hx(de) + ' = ' + d + '</code> bytes. ' + (frente ? 'Positivo: para frente.' : 'Negativo: para trás, como no fim de um laço.') + '</p>',
+        '<h3>2. Escrever em 13 bits</h3><p>' + d + ' em complemento de 2 com 13 bits = <code>' + bin13 + '</code>.' + (frente ? '' : ' Negativo: os bits altos ficam em 1.') + '</p>',
+        '<h3>3. O bit 0 não é guardado</h3><p>As instruções ficam em endereços pares, então a distância é sempre par e o bit 0 é sempre 0. Sobram 12 bits para guardar: <code>imm[12:1]</code>. Alcance: de −4096 a +4094 bytes.</p>',
+        '<h3>4. Espalhar os bits nos campos</h3><p>O formato B divide o imediato em pedaços: <code>imm[12]</code> vai para o bit 31, <code>imm[10:5]</code> para 30–25, <code>imm[4:1]</code> para 11–8 e <code>imm[11]</code> para o bit 7. Parece bagunça, mas assim o bit de sinal fica sempre no bit 31 e o hardware fica mais simples.</p>',
+        '<h3>5. Registradores e operação</h3><p><code>rs1 = t0 = x5 = 00101</code>, <code>rs2 = t1 = x6 = 00110</code>, <code>funct3 = 000</code> (beq) e <code>opcode = 1100011</code> (desvios).</p>',
+        '<h3>6. Resultado</h3><p>Juntando os 32 bits: <code>' + hx(inst, 8) + '</code>. ' + (frente ? 'É o valor do slide: confira no simulador.' : 'Compare com o desvio para frente: só os bits do imediato mudaram.') + '</p>'
+      ];
+      return T.map(function (t, i) { return Object.assign({ etapa: i, txt: t }, base); });
+    }
+    var CAMPOS = [
+      { nome: 'imm[12|10:5]', bits: [31, 25] }, { nome: 'rs2', bits: [24, 20] }, { nome: 'rs1', bits: [19, 15] },
+      { nome: 'funct3', bits: [14, 12] }, { nome: 'imm[4:1|11]', bits: [11, 7] }, { nome: 'opcode', bits: [6, 0] }
+    ];
+    function origem(b) {
+      if (b === 31) return [12, 'k12'];
+      if (b <= 30 && b >= 25) return [b - 20, 'k105'];
+      if (b <= 11 && b >= 8) return [b - 7, 'k41'];
+      if (b === 7) return [11, 'k11'];
+      return null;
+    }
+    function classeImm(k) { return k === 12 ? 'k12' : k === 11 ? 'k11' : (k >= 5 ? 'k105' : (k >= 1 ? 'k41' : '')); }
+    function desenhar(s) {
+      var L = s.frente
+        ? [[0x10, 'beq  t0, t1, fim'], [0x14, 'addi t2, t2, 1'], [0x18, 'addi t3, t3, 1'], [0x1C, 'fim: ...']]
+        : [[0x10, 'laco: addi t2, t2, 1'], [0x14, 'addi t3, t3, 1'], [0x18, '...'], [0x1C, 'beq  t0, t1, laco']];
+      var iDe = s.frente ? 0 : 3, iPara = s.frente ? 3 : 0;
+      codigo('codigo', L, { pc: iDe, hl: s.etapa >= 1 ? [iDe, iPara] : [iDe] });
+      var e = s.etapa;
+      var h = '';
+      for (var k = 12; k >= 0; k--) {
+        var v = e >= 2 ? ((s.imm >> k) & 1) : '·';
+        var cls = 'bit' + (e >= 4 ? ' ' + classeImm(k) : '') + (k === 0 && e >= 3 ? ' descartado' : '');
+        h += '<div class="' + cls + '">' + v + '<small>' + k + '</small></div>';
+      }
+      $('imm').innerHTML = h;
+      $('inst').innerHTML = CAMPOS.map(function (c, ci) {
+        var bits = '';
+        for (var b = c.bits[0]; b >= c.bits[1]; b--) {
+          var o = origem(b), v = '·', cls = 'bit vazio', sub = b;
+          if (o && e >= 4) { v = (s.inst >>> b) & 1; cls = 'bit ' + o[1]; sub = 'i' + o[0]; }
+          else if (!o && e >= 5) { v = (s.inst >>> b) & 1; cls = 'bit'; }
+          bits += '<div class="' + cls + '">' + v + '<small>' + sub + '</small></div>';
+        }
+        var ativo = (e === 4 && (ci === 0 || ci === 4)) || (e === 5 && ci !== 0 && ci !== 4);
+        return '<div class="campo' + (ativo ? ' ativo' : '') + '"><div class="nome">' + c.nome + '</div><div class="bits">' + bits + '</div></div>';
+      }).join('');
+      if (e >= 6) {
+        var bin = (s.inst >>> 0).toString(2).padStart(32, '0').replace(/(.{4})(?!$)/g, '$1 ');
+        $('res').innerHTML = bin + ' = <span class="hexa">' + hx(s.inst, 8) + '</span>';
+      } else $('res').innerHTML = e >= 1 ? 'distância = ' + s.d + ' bytes' : '';
+    }
+
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1, true); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1, true); });
+    $('bt-zero').addEventListener('click', function () { reiniciar(); som('voltar'); });
+    document.querySelectorAll('.cen-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        cenario = b.dataset.c; reiniciar(); som('destaque');
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
+    });
+    reiniciar();
+  })();
+  </script>
+</body>
+</html>

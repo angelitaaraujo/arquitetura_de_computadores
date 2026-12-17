@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A pilha sobe e desce — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .cenarios { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+    .cenarios .lab { font-weight: 800; }
+    .cen-btn {
+      border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.45rem 0.85rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; min-height: 44px;
+    }
+    .cen-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .cen-btn:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.7rem 0; margin: 0;
+      font: 0.9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    .codigo .ln { display: flex; gap: 0.6rem; padding: 0 0.9rem; white-space: pre; transition: background-color 0.25s ease; }
+    .codigo .ln .end { color: #7f9c8e; min-width: 3.4rem; flex-shrink: 0; }
+    .codigo .ln .mk { flex-shrink: 0; width: 1.1rem; color: #F2A06B; font-weight: 800; }
+    .codigo .ln.hl { background: rgba(239, 105, 45, 0.42); }
+    .codigo .ln.pulada { opacity: 0.4; text-decoration: line-through; }
+    .codigo .c { color: #9bc0ae; }
+    .codigo .tag-ra { color: #9BD3F5; font-weight: 800; }
+    .regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.4rem; }
+    .rg {
+      display: flex; justify-content: space-between; gap: 0.4rem; border-radius: 8px; padding: 0.4rem 0.6rem;
+      background: var(--code-bg); border: 2px solid var(--border-color);
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; transition: background-color 0.25s ease;
+    }
+    .rg .n { color: var(--text-muted); }
+    .rg.mudou { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.16); }
+    .rg.pc { border-color: var(--brand-green); }
+    .painel-tit { font-size: 0.95rem; color: var(--brand-green); font-weight: 800; margin: 0.9rem 0 0.4rem; }
+    html.dark .painel-tit { color: #9bc0ae; }
+    .painel-tit:first-child { margin-top: 0; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    html.sem-movimento .codigo .ln, html.sem-movimento .rg { transition: none; }
+
+    .pilha { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 0.2rem 0.5rem; align-items: stretch; }
+    .pilha .end { font: 700 0.8rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); align-self: center; }
+    .pilha .slot { border-radius: 6px; padding: 0.3rem 0.6rem; border: 1px solid var(--border-color); background: var(--bg-card);
+      font: 700 0.86rem ui-monospace, Menlo, Consolas, monospace; min-height: 1.9rem; transition: background-color 0.25s ease, opacity 0.25s ease; }
+    .pilha .slot.q0 { background: #E3D4EE; } .pilha .slot.q1 { background: #D3E3F5; } .pilha .slot.q2 { background: #D7EBD8; }
+    html.dark .pilha .slot.q0 { background: #3E2C4C; } html.dark .pilha .slot.q1 { background: #23364C; } html.dark .pilha .slot.q2 { background: #26402A; }
+    .pilha .slot.velho { opacity: 0.45; font-style: italic; }
+    .pilha .slot.topo-chamador { background: var(--code-bg); color: var(--text-muted); }
+    .pilha .sp { font: 800 0.82rem ui-monospace, Menlo, Consolas, monospace; color: var(--brand-orange); align-self: center; white-space: nowrap; }
+    .cadeia { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; font: 700 0.88rem ui-monospace, Menlo, Consolas, monospace; }
+    .cadeia span.f { border-radius: 6px; padding: 0.2rem 0.5rem; border: 1px solid var(--border-color); background: var(--code-bg); }
+    .cadeia span.f.ativa { border: 2px solid var(--brand-orange); }
+    .cadeia span.f.saiu { opacity: 0.45; }
+    html.sem-movimento .pilha .slot { transition: none; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>📚 A pilha sobe e desce</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › A pilha sobe e desce
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>A pilha sobe e desce</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">O que acontece com o <code>sp</code> e com a memória durante <code>soma(3)</code>: cada chamada reserva um quadro na pilha e cada retorno devolve. Avance um passo de cada vez.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (pilha e quadros)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>A pilha</strong>
+          Uma região da memória usada de forma disciplinada: a última função que entrou é a primeira que sai (LIFO). O <code>sp</code> (x2) aponta o topo.
+        </div>
+        <div class="theory-card">
+          <strong>Cresce para baixo</strong>
+          No RISC-V a pilha cresce para endereços <strong>menores</strong>: reservar é subtrair do <code>sp</code>, devolver é somar. O <code>sp</code> fica sempre múltiplo de 16.
+        </div>
+        <div class="theory-card">
+          <strong>Quadro (frame)</strong>
+          O bloco que cada chamada reserva. Guarda o <code>ra</code> (se a função chama outra), os <code>s</code> que ela usa e variáveis locais.
+        </div>
+        <div class="theory-card">
+          <strong>Prólogo e epílogo</strong>
+          Ao entrar: <code>addi sp, sp, -16</code> e <code>sw</code> do que precisa preservar. Ao sair: <code>lw</code> do que guardou, <code>addi sp, sp, 16</code> e <code>ret</code>.
+        </div>
+        <div class="theory-card">
+          <strong>Recursão</strong>
+          Nada de especial: cada chamada ativa tem o seu próprio quadro. Recursão muito funda esgota a pilha (<em>stack overflow</em>).
+        </div>
+      </div>
+    </details>
+
+    <div class="layout" style="margin-top:1rem">
+      <section class="ac-card" aria-label="Código">
+        <pre class="codigo" id="c-alto" style="margin-bottom:0.6rem"></pre>
+        <pre class="codigo" id="codigo"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+      </section>
+      <section class="ac-card" aria-label="Pilha">
+        <p class="painel-tit">Chamadas ativas</p>
+        <div class="cadeia" id="cadeia"></div>
+        <p class="painel-tit">Registradores</p>
+        <div class="regs" id="regs"></div>
+        <p class="painel-tit">Pilha (cada linha = 4 bytes; endereços menores para baixo)</p>
+        <div class="pilha" id="pilha"></div>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Antes de cada chamada, pergunte: qual vai ser o novo valor do <code>sp</code>?</li>
+        <li>Nos retornos, chame atenção para os valores em cinza: a memória não é apagada, só deixa de ser reservada.</li>
+        <li>Pergunta extra: e <code>soma(100000)</code>? (16 bytes por chamada: 1,6 MB de pilha)</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function hx(n, d) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    /* Linhas de código: [endereço ou null, texto com comentário após #] */
+    function codigo(alvo, linhas, opc) {
+      opc = opc || {};
+      $(alvo).innerHTML = linhas.map(function (l, i) {
+        var t = l[1].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(#.*|\/\/.*)$/, '<span class="c">$1</span>');
+        var cls = 'ln' + (opc.hl && opc.hl.indexOf(i) >= 0 ? ' hl' : '') + (opc.puladas && opc.puladas.indexOf(i) >= 0 ? ' pulada' : '');
+        var mk = i === opc.pc ? '▶' : '';
+        var extra = opc.ra === i ? ' <span class="tag-ra">↩ ra</span>' : '';
+        return '<span class="' + cls + '"><span class="mk" aria-hidden="true">' + mk + '</span>' +
+          (l[0] === null ? '' : '<span class="end">' + (l[0] === '' ? '' : hx(l[0])) + '</span>') + '<span>' + (t || ' ') + extra + '</span></span>';
+      }).join('');
+    }
+    function regs(alvo, lista, mudou) {
+      $(alvo).innerHTML = lista.map(function (r) {
+        return '<div class="rg' + (mudou && mudou.indexOf(r[0]) >= 0 ? ' mudou' : '') + (r[0] === 'PC' ? ' pc' : '') + '"><span class="n">' + r[0] + '</span><span>' + r[1] + '</span></div>';
+      }).join('');
+    }
+
+    var S = [], passo = 0;
+    function ir(i, comSom) {
+      if (i < 0 || i >= S.length) return;
+      var av = i > passo; passo = i; desenhar(S[passo]);
+      $('explica').innerHTML = S[passo].txt;
+      $('progresso').textContent = 'Passo ' + (passo + 1) + ' de ' + S.length;
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === S.length - 1;
+      if (comSom) som(passo === S.length - 1 ? 'fim' : (av ? 'passo' : 'voltar'));
+    }
+    function reiniciar() { S = construir(); passo = 0; ir(0); }
+
+    var cenario = '';
+    var LIN = [
+      [null, 'soma: beqz a0, base      # soma(0) = 0'],
+      [null, '      addi sp, sp, -16   # reserva o quadro'],
+      [null, '      sw   ra, 12(sp)    # guarda ra'],
+      [null, '      sw   a0, 8(sp)     # guarda n'],
+      [null, '      addi a0, a0, -1'],
+      [null, '      call soma          # soma(n - 1)'],
+      [null, '      lw   t0, 8(sp)     # n de volta'],
+      [null, '      add  a0, a0, t0'],
+      [null, '      lw   ra, 12(sp)'],
+      [null, '      addi sp, sp, 16    # devolve o quadro'],
+      [null, 'base: ret']
+    ];
+    var TOPO = 0x8000;
+    function construir() {
+      var L = [], mem = {}, sp = TOPO, ativas = ['main'], saiu = [], a0 = 3;
+      function st(o) { o.mem = JSON.parse(JSON.stringify(mem)); o.sp = sp; o.ativas = ativas.slice(); o.a0 = a0; L.push(o); }
+      st({ hl: [], mud: [], txt: '<h3>main chama soma(3)</h3><p>O <code>sp</code> aponta o topo da pilha: <code>0x8000</code>. Acima dele estão os dados de quem chamou. Cada chamada de <code>soma</code> vai reservar 16 bytes para guardar o seu <code>ra</code> e o seu <code>n</code>.</p>' });
+      var nomes = ['main', 'soma (depois do call)', 'soma (depois do call)'];
+      [3, 2, 1].forEach(function (n, q) {
+        sp -= 16; mem[sp + 12] = { v: 'ra → ' + nomes[q], q: q }; mem[sp + 8] = { v: 'n = ' + n, q: q }; mem[sp + 4] = { v: '', q: q }; mem[sp] = { v: '', q: q };
+        if (q > 0) ativas.push('soma(' + n + ')'); else ativas.push('soma(3)');
+        a0 = n;
+        st({ hl: [1, 2, 3], mud: ['sp'], txt: '<h3>soma(' + n + ') entra: prólogo</h3><p><code>sp ← ' + hx(sp + 16) + ' − 16 = ' + hx(sp) + '</code>. No quadro novo: <code>ra</code> em <code>' + hx(sp + 12) + '</code> (volta para ' + nomes[q] + ') e <code>n = ' + n + '</code> em <code>' + hx(sp + 8) + '</code>.</p>' +
+          (n > 1 ? '<p>Depois chama <code>soma(' + (n - 1) + ')</code>, que vai sobrescrever <code>ra</code>. Por isso ele foi guardado.</p>' : '<p>Depois chama <code>soma(0)</code>.</p>') });
+      });
+      ativas.push('soma(0)'); a0 = 0;
+      st({ hl: [0, 10], mud: ['a0'], txt: '<h3>soma(0): caso base</h3><p><code>beqz a0, base</code>: n = 0, salta direto para <code>ret</code> com <code>a0 = 0</code>. Não usa a pilha: é uma função folha.</p>' });
+      ativas.pop(); saiu.push('soma(0)');
+      var parcial = 0;
+      [1, 2, 3].forEach(function (n) {
+        parcial = parcial + n; a0 = parcial;
+        [12, 8, 4, 0].forEach(function (k) { if (mem[sp + k]) mem[sp + k].velho = true; });
+        var antes = sp; sp += 16; ativas.pop();
+        st({ hl: [6, 7, 8, 9, 10], mud: ['sp', 'a0'], txt: '<h3>soma(' + n + ') termina: epílogo</h3><p>Recupera <code>n = ' + n + '</code> da pilha: <code>a0 = ' + (parcial - n) + ' + ' + n + ' = ' + parcial + '</code>. Recupera <code>ra</code> e devolve o quadro: <code>sp ← ' + hx(antes) + ' + 16 = ' + hx(sp) + '</code>.</p>' +
+          '<p>Os valores do quadro continuam na memória (em cinza), mas agora são espaço livre: a próxima chamada pode escrever por cima.</p>' + (n === 3 ? '<p>O <code>ret</code> volta para <code>main</code>.</p>' : '') });
+      });
+      L[L.length - 1].txt = '<h3>Pronto: soma(3) = 6</h3><p>As chamadas desceram a pilha (0x8000 → 0x7FF0 → 0x7FE0 → 0x7FD0) e os retornos subiram na ordem inversa, até o <code>sp</code> voltar a <code>0x8000</code>. Cada chamada ativa teve o <strong>seu</strong> quadro, com o seu <code>ra</code> e o seu <code>n</code>.</p>';
+      return L;
+    }
+    function desenhar(s) {
+      codigo('c-alto', [[null, '// em C'], [null, 'int soma(int n) {'], [null, '  if (n == 0) return 0;'], [null, '  return n + soma(n - 1);'], [null, '}']]);
+      codigo('codigo', LIN, { hl: s.hl });
+      regs('regs', [['sp', hx(s.sp)], ['a0', s.a0]], s.mud);
+      var todos = ['main', 'soma(3)', 'soma(2)', 'soma(1)', 'soma(0)'];
+      $('cadeia').innerHTML = todos.map(function (f, i) {
+        var at = s.ativas.indexOf(f) >= 0;
+        if (!at && i > s.ativas.length) return '';
+        return (i ? '<span aria-hidden="true">→</span>' : '') + '<span class="f' + (i === s.ativas.length - 1 ? ' ativa' : '') + (!at ? ' saiu' : '') + '">' + f + '</span>';
+      }).join('');
+      var h = '<span class="end">' + hx(TOPO) + '</span><span class="slot topo-chamador">dados de quem chamou</span><span class="sp">' + (s.sp === TOPO ? '← sp' : '') + '</span>';
+      for (var a = TOPO - 4; a >= 0x7FD0; a -= 4) {
+        var m = s.mem[a];
+        var cls = 'slot' + (m ? ' q' + m.q : '') + (m && m.velho ? ' velho' : '');
+        var txt = m ? (m.v || '') : '';
+        h += '<span class="end">' + hx(a) + '</span><span class="' + cls + '">' + txt + '</span><span class="sp">' + (a === s.sp ? '← sp' : '') + '</span>';
+      }
+      $('pilha').innerHTML = h;
+    }
+
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1, true); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1, true); });
+    $('bt-zero').addEventListener('click', function () { reiniciar(); som('voltar'); });
+    document.querySelectorAll('.cen-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        cenario = b.dataset.c; reiniciar(); som('destaque');
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
+    });
+    reiniciar();
+  })();
+  </script>
+</body>
+</html>

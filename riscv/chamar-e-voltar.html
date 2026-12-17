@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chamar e voltar — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .cenarios { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+    .cenarios .lab { font-weight: 800; }
+    .cen-btn {
+      border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.45rem 0.85rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; min-height: 44px;
+    }
+    .cen-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .cen-btn:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.7rem 0; margin: 0;
+      font: 0.9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    .codigo .ln { display: flex; gap: 0.6rem; padding: 0 0.9rem; white-space: pre; transition: background-color 0.25s ease; }
+    .codigo .ln .end { color: #7f9c8e; min-width: 3.4rem; flex-shrink: 0; }
+    .codigo .ln .mk { flex-shrink: 0; width: 1.1rem; color: #F2A06B; font-weight: 800; }
+    .codigo .ln.hl { background: rgba(239, 105, 45, 0.42); }
+    .codigo .ln.pulada { opacity: 0.4; text-decoration: line-through; }
+    .codigo .c { color: #9bc0ae; }
+    .codigo .tag-ra { color: #9BD3F5; font-weight: 800; }
+    .regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.4rem; }
+    .rg {
+      display: flex; justify-content: space-between; gap: 0.4rem; border-radius: 8px; padding: 0.4rem 0.6rem;
+      background: var(--code-bg); border: 2px solid var(--border-color);
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; transition: background-color 0.25s ease;
+    }
+    .rg .n { color: var(--text-muted); }
+    .rg.mudou { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.16); }
+    .rg.pc { border-color: var(--brand-green); }
+    .painel-tit { font-size: 0.95rem; color: var(--brand-green); font-weight: 800; margin: 0.9rem 0 0.4rem; }
+    html.dark .painel-tit { color: #9bc0ae; }
+    .painel-tit:first-child { margin-top: 0; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    html.sem-movimento .codigo .ln, html.sem-movimento .rg { transition: none; }
+
+    .chamadas { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.92rem; }
+    .chamadas div { border-radius: 8px; padding: 0.4rem 0.6rem; background: var(--code-bg); border: 1px solid var(--border-color); }
+    .chamadas div.atual { border: 2px solid var(--brand-orange); }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>📞 Chamar e voltar</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Chamar e voltar
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Chamar e voltar</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Como uma função pode ser chamada de vários lugares e sempre voltar para o lugar certo: o <code>jal</code> guarda o endereço de volta em <code>ra</code> e o <code>ret</code> usa esse endereço.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (jal, jalr e ret)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>jal rd, rótulo</strong>
+          Salta e guarda o caminho de volta: <code>rd ← PC + 4</code> e <code>PC ← rótulo</code>. Para chamar função, <code>rd = ra</code> (x1).
+        </div>
+        <div class="theory-card">
+          <strong>jalr rd, desl(rs1)</strong>
+          Salta para um endereço que está num registrador: <code>PC ← rs1 + desl</code>. É o que permite voltar a um endereço conhecido só durante a execução.
+        </div>
+        <div class="theory-card">
+          <strong>ret</strong>
+          Pseudoinstrução para <code>jalr x0, 0(ra)</code>: volta para o endereço em <code>ra</code> e descarta o novo endereço de retorno (x0).
+        </div>
+        <div class="theory-card">
+          <strong>Convenção de chamada</strong>
+          Argumentos em <code>a0–a7</code>, resultado em <code>a0</code> (e <code>a1</code>), volta por <code>ra</code>. É um contrato entre quem chama e a função.
+        </div>
+        <div class="theory-card">
+          <strong>j × jal</strong>
+          <code>j L</code> é <code>jal x0, L</code>: salta sem guardar nada, então não volta. <code>call f</code> é <code>jal ra, f</code> (ou <code>auipc + jalr</code> se f estiver longe).
+        </div>
+      </div>
+    </details>
+
+    <div class="layout" style="margin-top:1rem">
+      <section class="ac-card" aria-label="Código">
+        <pre class="codigo" id="codigo"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+      </section>
+      <section class="ac-card" aria-label="Processador">
+        <p class="painel-tit">Registradores</p>
+        <div class="regs" id="regs"></div>
+        <p class="painel-tit">Chamadas</p>
+        <div class="chamadas" id="chamadas" aria-live="polite"></div>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Antes do passo 3, pergunte: qual valor vai para <code>ra</code>? E antes do primeiro <code>ret</code>: para onde o PC vai?</li>
+        <li>Pergunta para fechar: e se <code>dobro</code> chamasse outra função? (o <code>ra</code> seria sobrescrito: precisa ir para a pilha)</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function hx(n, d) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    /* Linhas de código: [endereço ou null, texto com comentário após #] */
+    function codigo(alvo, linhas, opc) {
+      opc = opc || {};
+      $(alvo).innerHTML = linhas.map(function (l, i) {
+        var t = l[1].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(#.*|\/\/.*)$/, '<span class="c">$1</span>');
+        var cls = 'ln' + (opc.hl && opc.hl.indexOf(i) >= 0 ? ' hl' : '') + (opc.puladas && opc.puladas.indexOf(i) >= 0 ? ' pulada' : '');
+        var mk = i === opc.pc ? '▶' : '';
+        var extra = opc.ra === i ? ' <span class="tag-ra">↩ ra</span>' : '';
+        return '<span class="' + cls + '"><span class="mk" aria-hidden="true">' + mk + '</span>' +
+          (l[0] === null ? '' : '<span class="end">' + (l[0] === '' ? '' : hx(l[0])) + '</span>') + '<span>' + (t || ' ') + extra + '</span></span>';
+      }).join('');
+    }
+    function regs(alvo, lista, mudou) {
+      $(alvo).innerHTML = lista.map(function (r) {
+        return '<div class="rg' + (mudou && mudou.indexOf(r[0]) >= 0 ? ' mudou' : '') + (r[0] === 'PC' ? ' pc' : '') + '"><span class="n">' + r[0] + '</span><span>' + r[1] + '</span></div>';
+      }).join('');
+    }
+
+    var S = [], passo = 0;
+    function ir(i, comSom) {
+      if (i < 0 || i >= S.length) return;
+      var av = i > passo; passo = i; desenhar(S[passo]);
+      $('explica').innerHTML = S[passo].txt;
+      $('progresso').textContent = 'Passo ' + (passo + 1) + ' de ' + S.length;
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === S.length - 1;
+      if (comSom) som(passo === S.length - 1 ? 'fim' : (av ? 'passo' : 'voltar'));
+    }
+    function reiniciar() { S = construir(); passo = 0; ir(0); }
+
+    var cenario = '';
+    var LIN = [
+      [0x0100, 'li   a0, 7        # argumento'],
+      [0x0104, 'jal  ra, dobro    # 1ª chamada'],
+      [0x0108, 'mv   s0, a0       # guarda'],
+      [0x010C, 'li   a0, 20       # argumento'],
+      [0x0110, 'jal  ra, dobro    # 2ª chamada'],
+      [0x0114, 'add  s0, s0, a0   # 14 + 40'],
+      [0x0118, '...'],
+      ['', ''],
+      [0x0200, 'dobro: add a0, a0, a0'],
+      [0x0204, 'ret          # jalr x0, 0(ra)']
+    ];
+    function idx(end) { for (var i = 0; i < LIN.length; i++) if (LIN[i][0] === end) return i; return -1; }
+    function construir() {
+      var r = { PC: 0x100, ra: '?', a0: '?', s0: '?' }, L = [], cham = [];
+      function st(txt, mud, extra) { L.push(Object.assign({ r: Object.assign({}, r), txt: txt, mud: mud, cham: cham.slice() }, extra || {})); }
+      st('<h3>Uma função, duas chamadas</h3><p>O programa chama <code>dobro</code> de dois lugares diferentes. Como a função sabe para onde voltar em cada vez? Siga o PC e o <code>ra</code>.</p>', []);
+      r.a0 = 7; r.PC = 0x104; st('<h3>li a0, 7</h3><p>O argumento vai em <code>a0</code>, como manda a convenção de chamada. PC + 4.</p>', ['a0', 'PC']);
+      r.ra = 0x108; r.PC = 0x200; cham.push('1ª chamada: volta para 0x0108');
+      st('<h3>jal ra, dobro</h3><p>O <code>jal</code> faz duas coisas ao mesmo tempo: guarda <code>ra ← PC + 4 = 0x0108</code> (o endereço de volta) e salta: <code>PC ← dobro = 0x0200</code>.</p>', ['ra', 'PC'], { atual: 0 });
+      r.a0 = 14; r.PC = 0x204; st('<h3>Dentro de dobro</h3><p><code>a0 = 7 + 7 = 14</code>. O resultado fica em <code>a0</code>. A função não sabe quem a chamou: só sabe que deve voltar para o endereço em <code>ra</code>.</p>', ['a0', 'PC'], { atual: 0 });
+      r.PC = 0x108; st('<h3>ret</h3><p><code>ret</code> é <code>jalr x0, 0(ra)</code>: <code>PC ← ra = 0x0108</code>. A execução continua logo depois da chamada.</p>', ['PC'], { atual: 0, voltou: true });
+      r.s0 = 14; r.PC = 0x10C; st('<h3>mv s0, a0</h3><p>O resultado é guardado em <code>s0</code>, porque <code>a0</code> vai ser usado de novo.</p>', ['s0', 'PC']);
+      r.a0 = 20; r.PC = 0x110; st('<h3>li a0, 20</h3><p>Novo argumento para a segunda chamada.</p>', ['a0', 'PC']);
+      r.ra = 0x114; r.PC = 0x200; cham.push('2ª chamada: volta para 0x0114');
+      st('<h3>jal ra, dobro (de novo)</h3><p>Agora <code>ra ← PC + 4 = 0x0114</code>. O valor antigo de <code>ra</code> (0x0108) foi sobrescrito: ele já tinha cumprido o seu papel.</p>', ['ra', 'PC'], { atual: 1 });
+      r.a0 = 40; r.PC = 0x204; st('<h3>Dentro de dobro</h3><p><code>a0 = 20 + 20 = 40</code>. O mesmo código da primeira vez.</p>', ['a0', 'PC'], { atual: 1 });
+      r.PC = 0x114; st('<h3>ret</h3><p><code>PC ← ra = 0x0114</code>. Mesmo <code>ret</code>, outro destino: quem decide é o valor guardado em <code>ra</code>.</p>', ['PC'], { atual: 1, voltou: true });
+      r.s0 = 54; r.PC = 0x118; st('<h3>Pronto: s0 = 54</h3><p><code>14 + 40 = 54</code>. A mesma função foi chamada de dois lugares e voltou certo nas duas vezes, porque cada <code>jal</code> guardou o seu endereço de volta em <code>ra</code>.</p>', ['s0', 'PC']);
+      return L;
+    }
+    function desenhar(s) {
+      var pcI = idx(s.r.PC), raI = typeof s.r.ra === 'number' ? idx(s.r.ra) : -1;
+      codigo('codigo', LIN.map(function (l) { return [l[0], l[1]]; }), { pc: pcI, hl: [pcI], ra: raI });
+      regs('regs', [['PC', hx(s.r.PC)], ['ra', typeof s.r.ra === 'number' ? hx(s.r.ra) : '?'], ['a0', s.r.a0], ['s0', s.r.s0]], s.mud);
+      $('chamadas').innerHTML = s.cham.length ? s.cham.map(function (c, i) { return '<div class="' + (i === s.atual ? 'atual' : '') + '">' + c + (i === s.atual && s.voltou ? ' ✓ voltou' : '') + '</div>'; }).join('') : '<div>nenhuma ainda</div>';
+    }
+
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1, true); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1, true); });
+    $('bt-zero').addEventListener('click', function () { reiniciar(); som('voltar'); });
+    document.querySelectorAll('.cen-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        cenario = b.dataset.c; reiniciar(); som('destaque');
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
+    });
+    reiniciar();
+  })();
+  </script>
+</body>
+</html>

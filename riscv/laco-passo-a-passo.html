@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laço passo a passo — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.2rem; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .cenarios { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+    .cenarios .lab { font-weight: 800; }
+    .cen-btn {
+      border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main);
+      border-radius: 10px; padding: 0.45rem 0.85rem; font-weight: 800; font-size: 0.95rem; cursor: pointer; min-height: 44px;
+    }
+    .cen-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .cen-btn:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 2px; }
+    .codigo {
+      background: #1E2421; color: #F5F7F6; border-radius: 10px; padding: 0.7rem 0; margin: 0;
+      font: 0.9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow-x: auto;
+    }
+    .codigo .ln { display: flex; gap: 0.6rem; padding: 0 0.9rem; white-space: pre; transition: background-color 0.25s ease; }
+    .codigo .ln .end { color: #7f9c8e; min-width: 3.4rem; flex-shrink: 0; }
+    .codigo .ln .mk { flex-shrink: 0; width: 1.1rem; color: #F2A06B; font-weight: 800; }
+    .codigo .ln.hl { background: rgba(239, 105, 45, 0.42); }
+    .codigo .ln.pulada { opacity: 0.4; text-decoration: line-through; }
+    .codigo .c { color: #9bc0ae; }
+    .codigo .tag-ra { color: #9BD3F5; font-weight: 800; }
+    .regs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.4rem; }
+    .rg {
+      display: flex; justify-content: space-between; gap: 0.4rem; border-radius: 8px; padding: 0.4rem 0.6rem;
+      background: var(--code-bg); border: 2px solid var(--border-color);
+      font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; transition: background-color 0.25s ease;
+    }
+    .rg .n { color: var(--text-muted); }
+    .rg.mudou { border-color: var(--brand-orange); background: rgba(239, 105, 45, 0.16); }
+    .rg.pc { border-color: var(--brand-green); }
+    .painel-tit { font-size: 0.95rem; color: var(--brand-green); font-weight: 800; margin: 0.9rem 0 0.4rem; }
+    html.dark .painel-tit { color: #9bc0ae; }
+    .painel-tit:first-child { margin-top: 0; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    html.sem-movimento .codigo .ln, html.sem-movimento .rg { transition: none; }
+
+    .vetor { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
+    .cel { border-radius: 8px; padding: 0.4rem 0.2rem; text-align: center; background: var(--code-bg); border: 2px solid var(--border-color);
+      font: 800 1rem ui-monospace, Menlo, Consolas, monospace; transition: background-color 0.25s ease; }
+    .cel small { display: block; font: 600 0.66rem ui-monospace, Menlo, Consolas, monospace; color: var(--text-muted); }
+    .cel.feito { background: var(--ac-verde-4); }
+    .cel.alvo { border-color: var(--brand-orange); box-shadow: 0 0 0 2px var(--brand-orange); }
+    .cel.lido { background: rgba(239, 105, 45, 0.2); }
+    .marca { text-align: center; font: 800 0.8rem ui-monospace, Menlo, Consolas, monospace; color: var(--brand-orange); min-height: 1.2rem; }
+    .contas { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.92rem; color: var(--text-muted); margin-top: 0.6rem; }
+    .contas b { color: var(--text-main); font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .historico { font: 700 0.9rem ui-monospace, Menlo, Consolas, monospace; margin-top: 0.4rem; }
+    html.sem-movimento .cel { transition: none; }
+  </style>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🔁 Laço passo a passo</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Laço passo a passo
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Laço passo a passo</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Um <code>for</code> somando um vetor: o mesmo trecho de código é executado de novo a cada volta, porque um desvio leva o PC para trás. Avance uma instrução por vez.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (laços em assembly)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card">
+          <strong>Laço = desvio para trás</strong>
+          Repetir é fazer o PC voltar a um endereço anterior. O salto de volta tem deslocamento <strong>negativo</strong>.
+        </div>
+        <div class="theory-card">
+          <strong>Forma do while/for</strong>
+          Teste no topo com a condição invertida (<code>bge</code> sai do laço) e <code>j</code> para trás no fim do corpo.
+        </div>
+        <div class="theory-card">
+          <strong>for = while</strong>
+          <code>for (init; cond; inc) corpo</code> é o mesmo que <code>init; while (cond) { corpo; inc; }</code>.
+        </div>
+        <div class="theory-card">
+          <strong>Endereço de precos[i]</strong>
+          <code>base + i × 4</code>. O <code>slli t2, t1, 2</code> multiplica <code>i</code> por 4 deslocando 2 bits.
+        </div>
+        <div class="theory-card">
+          <strong>Custo</strong>
+          Cada volta executa as mesmas 7 instruções. Com n elementos, o laço executa cerca de 7n instruções, mesmo tendo só 7 escritas.
+        </div>
+      </div>
+    </details>
+
+    <div class="layout" style="margin-top:1rem">
+      <section class="ac-card" aria-label="Código">
+        <pre class="codigo" id="c-alto" style="margin-bottom:0.6rem"></pre>
+        <pre class="codigo" id="codigo"></pre>
+        <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
+      </section>
+      <section class="ac-card" aria-label="Processador e memória">
+        <p class="painel-tit">Registradores</p>
+        <div class="regs" id="regs"></div>
+        <p class="painel-tit">Memória: precos[5] a partir de 0x1000</p>
+        <div class="vetor" id="marcas" aria-hidden="true"></div>
+        <div class="vetor" id="vetor"></div>
+        <div class="contas"><span>Voltas completas: <b id="voltas">0</b></span><span>Linhas executadas: <b id="execs">0</b></span></div>
+        <p class="historico" id="hist" aria-live="polite"></p>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <button type="button" class="ac-btn" id="bt-volta">⏭ Até o próximo teste</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+    </div>
+
+    <details class="ac-notas">
+      <summary>Para usar em aula</summary>
+      <ul>
+        <li>Antes de começar, peça a previsão: quantas vezes o <code>bge</code> vai ser executado? (6: 5 voltas + o teste que sai)</li>
+        <li>Use <strong>⏭ Até o próximo teste</strong> para andar uma volta por clique depois que a turma entender a primeira.</li>
+        <li>Pergunta extra: e se o vetor tivesse 100 elementos? Muda o código ou só o <code>li a1</code>?</li>
+      </ul>
+    </details>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function hx(n, d) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(d || 4, '0'); }
+    /* Linhas de código: [endereço ou null, texto com comentário após #] */
+    function codigo(alvo, linhas, opc) {
+      opc = opc || {};
+      $(alvo).innerHTML = linhas.map(function (l, i) {
+        var t = l[1].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(#.*|\/\/.*)$/, '<span class="c">$1</span>');
+        var cls = 'ln' + (opc.hl && opc.hl.indexOf(i) >= 0 ? ' hl' : '') + (opc.puladas && opc.puladas.indexOf(i) >= 0 ? ' pulada' : '');
+        var mk = i === opc.pc ? '▶' : '';
+        var extra = opc.ra === i ? ' <span class="tag-ra">↩ ra</span>' : '';
+        return '<span class="' + cls + '"><span class="mk" aria-hidden="true">' + mk + '</span>' +
+          (l[0] === null ? '' : '<span class="end">' + (l[0] === '' ? '' : hx(l[0])) + '</span>') + '<span>' + (t || ' ') + extra + '</span></span>';
+      }).join('');
+    }
+    function regs(alvo, lista, mudou) {
+      $(alvo).innerHTML = lista.map(function (r) {
+        return '<div class="rg' + (mudou && mudou.indexOf(r[0]) >= 0 ? ' mudou' : '') + (r[0] === 'PC' ? ' pc' : '') + '"><span class="n">' + r[0] + '</span><span>' + r[1] + '</span></div>';
+      }).join('');
+    }
+
+    var S = [], passo = 0;
+    function ir(i, comSom) {
+      if (i < 0 || i >= S.length) return;
+      var av = i > passo; passo = i; desenhar(S[passo]);
+      $('explica').innerHTML = S[passo].txt;
+      $('progresso').textContent = 'Passo ' + (passo + 1) + ' de ' + S.length;
+      $('bt-ant').disabled = passo === 0; $('bt-prox').disabled = passo === S.length - 1;
+      if (comSom) som(passo === S.length - 1 ? 'fim' : (av ? 'passo' : 'voltar'));
+    }
+    function reiniciar() { S = construir(); passo = 0; ir(0); }
+
+    var cenario = '';
+    var BASE = 0x1000, V = [32, 45, 28, 51, 39];
+    var LIN = [
+      ['', '      la   a0, precos    # base'],
+      ['', '      li   a1, 5         # n'],
+      ['', '      li   t0, 0         # soma'],
+      ['', '      li   t1, 0         # i'],
+      ['', 'para: bge  t1, a1, fim  # i >= n? sai'],
+      ['', '      slli t2, t1, 2     # i * 4'],
+      ['', '      add  t2, a0, t2    # &precos[i]'],
+      ['', '      lw   t3, 0(t2)     # precos[i]'],
+      ['', '      add  t0, t0, t3    # soma += precos[i]'],
+      ['', '      addi t1, t1, 1     # i++'],
+      ['', '      j    para         # volta ao teste'],
+      ['', 'fim:']
+    ];
+    function construir() {
+      var r = { a0: '?', a1: '?', t0: '?', t1: '?', t2: '?', t3: '?' }, pc = 0, voltas = 0, execs = 0, hist = [], L = [];
+      function st(txt, mudou, extra) { L.push(Object.assign({ pc: pc, r: Object.assign({}, r), voltas: voltas, execs: execs, hist: hist.slice(), txt: txt, mudou: mudou || [] }, extra || {})); }
+      st('<h3>Somar um vetor com um laço</h3><p>O mesmo trecho de código vai ser executado várias vezes. Quem decide se repete ou sai é o <code>bge</code> no topo do laço. Avance uma instrução por vez, ou use <strong>⏭</strong> para ir direto ao próximo teste.</p>');
+      var guard = 0;
+      while (pc < 11 && guard++ < 200) {
+        var txt = '', mud = [], ex = {}, exe = pc;
+        execs++;
+        switch (pc) {
+          case 0: r.a0 = hx(BASE); pc = 1; mud = ['a0']; txt = '<code>a0</code> recebe o endereço do vetor: <code>0x1000</code>.'; break;
+          case 1: r.a1 = 5; pc = 2; mud = ['a1']; txt = '<code>a1</code> = 5, o número de elementos.'; break;
+          case 2: r.t0 = 0; pc = 3; mud = ['t0']; txt = 'A soma começa em 0.'; break;
+          case 3: r.t1 = 0; pc = 4; mud = ['t1']; txt = 'O índice <code>i</code> começa em 0. Agora vem o laço.'; break;
+          case 4:
+            if (r.t1 >= 5) { pc = 11; txt = '<strong>' + r.t1 + ' ≥ 5? verdadeiro.</strong> O desvio acontece e o PC pula para <code>fim</code>: o laço terminou.'; ex.saiu = true; }
+            else { pc = 5; txt = '<strong>' + r.t1 + ' ≥ 5? falso.</strong> Não sai: o PC segue para o corpo do laço.'; }
+            break;
+          case 5: r.t2 = r.t1 * 4; pc = 6; mud = ['t2']; txt = '<code>t2 = i × 4 = ' + r.t1 + ' × 4 = ' + r.t2 + '</code>. Cada <code>int</code> tem 4 bytes.'; ex.alvo = r.t1; break;
+          case 6: r.t2 = hx(BASE + r.t2); pc = 7; mud = ['t2']; txt = '<code>t2 = 0x1000 + ' + (r.t1 * 4) + ' = ' + r.t2 + '</code>: o endereço de <code>precos[' + r.t1 + ']</code>.'; ex.alvo = r.t1; break;
+          case 7: r.t3 = V[r.t1]; pc = 8; mud = ['t3']; txt = '<code>lw</code> busca na memória: <code>t3 = precos[' + r.t1 + '] = ' + r.t3 + '</code>.'; ex.alvo = r.t1; ex.lido = true; break;
+          case 8: var ant = r.t0; r.t0 = r.t0 + r.t3; pc = 9; mud = ['t0']; hist.push(r.t0); txt = '<code>soma = ' + ant + ' + ' + r.t3 + ' = ' + r.t0 + '</code>.'; ex.alvo = r.t1; break;
+          case 9: r.t1 = r.t1 + 1; pc = 10; mud = ['t1']; txt = '<code>i++</code>: agora <code>i = ' + r.t1 + '</code>.'; break;
+          case 10: voltas++; pc = 4; txt = '<code>j para</code> leva o PC <strong>para trás</strong>, de volta ao teste (deslocamento negativo). Fim da volta ' + voltas + '.'; ex.salto = true; break;
+        }
+        st('<h3><code>' + LIN[exe][1].split('#')[0].replace(/^\w+:\s*/, '').trim() + '</code></h3><p>' + txt + '</p>', mud, ex);
+      }
+      L[L.length - 1].txt += '<p><strong>Resultado: soma = ' + r.t0 + '.</strong> 5 voltas completas e um 6º teste, que saiu do laço. O código do laço tem 7 instruções, mas o processador executou ' + execs + ' linhas.</p>';
+      return L;
+    }
+    function desenhar(s) {
+      codigo('c-alto', [[null, '// em C'], [null, 'int precos[5] = {32, 45, 28, 51, 39};'], [null, 'for (int i = 0; i < 5; i++) soma += precos[i];']]);
+      codigo('codigo', LIN.map(function (l) { return [null, l[1]]; }), { pc: s.pc, hl: s.pc < 11 ? [s.pc] : [11] });
+      regs('regs', [['a0', s.r.a0], ['a1', s.r.a1], ['t0 soma', s.r.t0], ['t1 i', s.r.t1], ['t2', s.r.t2], ['t3', s.r.t3]], s.mudou.map(function (m) { return { t0: 't0 soma', t1: 't1 i' }[m] || m; }));
+      var i = typeof s.r.t1 === 'number' ? s.r.t1 : -1;
+      $('marcas').innerHTML = V.map(function (_, k) { return '<div class="marca">' + (k === s.alvo ? '↓ i = ' + k : '') + '</div>'; }).join('');
+      $('vetor').innerHTML = V.map(function (v, k) {
+        var feito = s.hist.length > k;
+        return '<div class="cel' + (feito ? ' feito' : '') + (k === s.alvo ? ' alvo' : '') + (k === s.alvo && s.lido ? ' lido' : '') + '">' + v + '<small>' + hx(BASE + 4 * k) + '</small><small>[' + k + ']</small></div>';
+      }).join('');
+      $('voltas').textContent = s.voltas; $('execs').textContent = s.execs;
+      $('hist').textContent = 'soma: 0' + s.hist.map(function (h) { return ' → ' + h; }).join('');
+    }
+    $('bt-volta').addEventListener('click', function () {
+      for (var k = passo + 1; k < S.length; k++) if (S[k].pc === 4 || k === S.length - 1) { ir(k); som('destaque'); return; }
+    });
+
+    $('bt-prox').addEventListener('click', function () { ir(passo + 1, true); });
+    $('bt-ant').addEventListener('click', function () { ir(passo - 1, true); });
+    $('bt-zero').addEventListener('click', function () { reiniciar(); som('voltar'); });
+    document.querySelectorAll('.cen-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('.cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        cenario = b.dataset.c; reiniciar(); som('destaque');
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
+    });
+    reiniciar();
+  })();
+  </script>
+</body>
+</html>

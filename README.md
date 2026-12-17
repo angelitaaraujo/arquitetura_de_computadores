@@ -14,6 +14,11 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 | `animacoes/memoria-por-dentro.html` | 3 | Memória por dentro: endereços, sizeof, alinhamento, endianness, ponteiros e vetores (8/16/32/64 bits) |
 | `riscv/registradores.html` | RISC-V | Registradores x0–x31: nomes ABI, funções, preservação, exemplos e perguntas |
 | `riscv/buscar-usar-guardar.html` | RISC-V | Animação curta: estoque[2] − 1 vira lw → addi → sw |
+| `riscv/pc-caminho.html` | RISC-V | O PC escolhe o caminho: Um if em assembly: o PC segue para PC + 4 ou salta. |
+| `riscv/laco-passo-a-passo.html` | RISC-V | Laço passo a passo: Um for somando um vetor, com o contador de voltas. |
+| `riscv/montar-beq.html` | RISC-V | Montar o beq: A distância do desvio espalhada pelos campos do formato B. |
+| `riscv/chamar-e-voltar.html` | RISC-V | Chamar e voltar: O jal guarda o ra e o ret volta ao ponto certo. |
+| `riscv/pilha-sobe-e-desce.html` | RISC-V | A pilha sobe e desce: O sp e os quadros de pilha durante soma(3). |
 | `praticas/memoria-de-papel.html` | 3 | Prática em dupla: complemento de 2, little-endian, endereços de vetor |
 
 ## Acessibilidade
