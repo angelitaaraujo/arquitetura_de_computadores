@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Datapath por tipo de instrução — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .cenarios { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+    .cenarios .lab { font-weight: 800; }
+    .cen-btn { border: 2px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main); border-radius: 10px; padding: 0.45rem 0.85rem; font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; cursor: pointer; min-height: 44px; }
+    .cen-btn[aria-checked="true"] { background: var(--brand-orange); color: #fff; }
+    .quadro { overflow-x: auto; }
+    #svg { width: 100%; min-width: 860px; height: auto; display: block; --c-ctrl: #1f5fbf; }
+    html.dark #svg { --c-ctrl: #8db8ff; }
+    #svg text { fill: var(--text-main); font-family: inherit; }
+    #svg .tb { font-size: 15px; font-weight: 800; }
+    #svg .tn { font-size: 15px; }
+    #svg .ts { font-size: 13px; font-weight: 600; }
+    #svg .tl { font-size: 12px; fill: var(--text-muted); }
+    #svg.esconde-bits .tl { visibility: hidden; }
+    #svg .tc { font-size: 13px; font-weight: 800; fill: var(--c-ctrl); }
+    #svg .tchip { font-size: 14px; font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    #svg .chip rect { fill: var(--bg-card); stroke: var(--brand-orange); stroke-width: 2.5; }
+    #svg .forma { fill: var(--bg-card); stroke: var(--text-main); stroke-width: 2; transition: stroke 0.2s, fill 0.2s; }
+    #svg .blk.atual .forma { stroke: var(--brand-orange); stroke-width: 5; fill: rgba(239, 105, 45, 0.16); }
+    #svg .blk.futuro { opacity: 0.45; }
+    #svg .blk.nu { opacity: 0.4; }
+    #svg .blk.nu .forma { stroke-dasharray: 4 5; }
+    #svg .fio .area { stroke: transparent; stroke-width: 14; }
+    #svg .fio .vis { stroke: var(--text-main); stroke-width: 2.2; transition: stroke 0.2s; }
+    #svg .fio.c .vis { stroke: var(--c-ctrl); stroke-dasharray: 7 4; stroke-width: 1.8; }
+    #svg .fio.atual .vis { stroke: var(--brand-orange); stroke-width: 6; stroke-dasharray: none; }
+    #svg .fio.futuro .vis { opacity: 0.3; }
+    #svg .fio.nu .vis { opacity: 0.35; stroke-dasharray: 2 6; }
+    #svg .junta { fill: var(--text-main); }
+    #svg g:focus { outline: none; }
+    #svg g:focus-visible .forma, #svg g:focus-visible .vis { stroke: var(--brand-orange); stroke-width: 6; }
+    html.sem-movimento #svg .forma, html.sem-movimento #svg .vis { transition: none; }
+    html.modo-simples #svg .nu, html.modo-simples #svg .junta { display: none; }
+    html.modo-simples #svg .tl { display: none; }
+    .legenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.9rem; margin: 0.6rem 0; }
+    .legenda span::before { content: ''; display: inline-block; width: 2rem; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 0.4rem; }
+    .lg-atual::before { border-color: var(--brand-orange); border-top-width: 6px !important; }
+    .lg-feito::before { border-color: var(--text-main); }
+    .lg-futuro::before { border-color: var(--text-muted); opacity: 0.5; }
+    .lg-nu::before { border-top-style: dotted !important; border-color: var(--text-muted); }
+    .lg-ctrl::before { border-top-style: dashed !important; border-color: #1f5fbf; }
+    .layout2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin-top: 1rem; }
+    @media (max-width: 900px) { .layout2 { grid-template-columns: minmax(0, 1fr); } }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; align-items: center; }
+    .progresso { font-size: 0.9rem; color: var(--text-muted); margin-left: auto; }
+    .neste { color: var(--text-muted); }
+    .inspetor { border: 2px dashed var(--brand-green); border-radius: 10px; padding: 0.7rem 0.9rem; min-height: 7rem; }
+    .inspetor h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+  </style>
+  <link rel="stylesheet" href="../css/acessibilidade.css">
+  <script src="../js/acessibilidade.js" defer></script>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🧭 Datapath</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Datapath por tipo
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Datapath: tipo R</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Veja o caminho de uma instrução <code>add</code> dentro do processador, um passo de cada vez. O desenho segue a figura do livro (Patterson e Hennessy) e os nomes dos blocos do VIDE.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (datapath e tipo R)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card"><strong>Datapath</strong> São os blocos e os fios por onde passam os dados: PC, memórias, banco de registradores, ULA e MUX.</div>
+        <div class="theory-card"><strong>Controle</strong> Lê o opcode e liga ou desliga os sinais (linhas azuis tracejadas) que comandam cada bloco.</div>
+        <div class="theory-card"><strong>Tipo R</strong> Dois registradores de entrada (rs1, rs2) e um de saída (rd). Exemplos: <code>add, sub, and, or</code>.</div>
+        <div class="theory-card"><strong>funct3 e funct7</strong> Escolhem a operação dentro do tipo R. Só o funct7 diferencia add (0000000) de sub (0100000).</div>
+        <div class="theory-card"><strong>Sinais no tipo R</strong> RegWrite = 1, ALUSrc = 0, MemToReg = 0 e ALUOp = 10. A memória de dados e o desvio não participam.</div>
+      </div>
+    </details>
+
+    <div class="cenarios" role="radiogroup" aria-label="Escolha a instrução">
+      <span class="lab">Instrução:</span>
+      <span id="variantes" style="display:contents"></span>
+      <span class="ac-dica" style="margin:0">com t0 = 12 e t1 = 10, no endereço 0x0008</span>
+    </div>
+
+    <section class="ac-card" aria-label="Circuito">
+      <div class="legenda" aria-label="Legenda">
+        <span class="lg-atual">neste passo (traço grosso)</span>
+        <span class="lg-feito">já usado</span>
+        <span class="lg-futuro">ainda vai usar (apagado)</span>
+        <span class="lg-nu">não usado no tipo R (pontilhado)</span>
+        <span class="lg-ctrl">sinal de controle</span>
+      </div>
+      <div class="quadro"><svg id="svg" role="group" aria-label="Datapath monociclo do RISC-V. Use Tab para percorrer os blocos e fios."></svg></div>
+      <p class="ac-dica">Passe o mouse, toque ou use <span class="ac-tecla">Tab</span> em um bloco ou fio para ver o valor.</p>
+    </section>
+
+    <div class="layout2">
+      <section class="ac-card" aria-label="Explicação do passo">
+        <div class="ac-explica" id="explica" aria-live="polite" style="min-height:0"></div>
+        <div class="botoes">
+          <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
+          <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
+          <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
+          <span class="progresso" id="progresso" aria-live="polite"></span>
+        </div>
+        <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>
+      </section>
+      <section class="ac-card" aria-label="Valor selecionado">
+        <p style="font-weight:800;margin:0 0 0.4rem">🔎 Valor no bloco ou fio</p>
+        <div class="inspetor" id="inspetor" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script src="../js/rv32i.js"></script>
+  <script src="../js/datapath.js"></script>
+  <script>Datapath.montar({ tipo: 'R' });</script>
+</body>
+</html>

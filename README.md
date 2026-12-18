@@ -16,6 +16,7 @@ HTML, CSS e JavaScript puros. Sem build, sem dependências. Para ver localmente,
 | `riscv/buscar-usar-guardar.html` | RISC-V | Animação curta: estoque[2] − 1 vira lw → addi → sw |
 | `riscv/busca-de-instrucoes.html` | RISC-V | Busca de instruções: PC, memória de instruções, somador PC + 4 e valores nos fios (mouse, foco e toque). |
 | `riscv/decodificador.html` | RISC-V | Decodificador: cola hexa, binário ou assembly, o estudante tenta o tipo (R, I, S, B, U, J) e vê os campos. Lógica em `js/rv32i.js`. |
+| `riscv/datapath.html` | RISC-V | Datapath monociclo (figura do livro, blocos do VIDE), um tipo de instrução por vez; hoje: tipo R. Desenho e passos em `js/datapath.js` (novo tipo = nova entrada em `TIPOS`). |
 | `riscv/pc-caminho.html` | RISC-V | O PC escolhe o caminho: Um if em assembly: o PC segue para PC + 4 ou salta. |
 | `riscv/laco-passo-a-passo.html` | RISC-V | Laço passo a passo: Um for somando um vetor, com o contador de voltas. |
 | `riscv/montar-beq.html` | RISC-V | Montar o beq: A distância do desvio espalhada pelos campos do formato B. |
