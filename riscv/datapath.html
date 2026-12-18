@@ -89,10 +89,10 @@
     </nav>
 
     <div class="anim-titulo">
-      <h2>Datapath: tipo R</h2>
+      <h2 id="titulo-tipo">Datapath: tipo R</h2>
       <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
     </div>
-    <p class="anim-sub">Veja o caminho de uma instrução <code>add</code> dentro do processador, um passo de cada vez. O desenho segue a figura do livro (Patterson e Hennessy) e os nomes dos blocos do VIDE.</p>
+    <p class="anim-sub" id="sub-tipo"></p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -100,7 +100,7 @@
 
     <details class="theory-details">
       <summary class="theory-summary">
-        <span>📖 Teoria em resumo (datapath e tipo R)</span>
+        <span>📖 Teoria em resumo (datapath, tipos R e I)</span>
         <span class="seta" aria-hidden="true">▼</span>
       </summary>
       <div class="theory-grid">
@@ -108,14 +108,21 @@
         <div class="theory-card"><strong>Controle</strong> Lê o opcode e liga ou desliga os sinais (linhas azuis tracejadas) que comandam cada bloco.</div>
         <div class="theory-card"><strong>Tipo R</strong> Dois registradores de entrada (rs1, rs2) e um de saída (rd). Exemplos: <code>add, sub, and, or</code>.</div>
         <div class="theory-card"><strong>funct3 e funct7</strong> Escolhem a operação dentro do tipo R. Só o funct7 diferencia add (0000000) de sub (0100000).</div>
+        <div class="theory-card"><strong>Tipo I</strong> Um registrador (rs1), um imediato de 12 bits e um destino (rd). Exemplos: <code>addi</code> e os loads (<code>lw</code>). Com ALUSrc = 1, a ULA usa o imediato no lugar do segundo registrador.</div>
+        <div class="theory-card"><strong>Extensão de sinal</strong> O imediato de 12 bits vira 32 bits copiando o bit de sinal. Assim, −3 continua valendo −3.</div>
+        <div class="theory-card"><strong>lw</strong> A ULA soma o registrador base com o imediato e o resultado é o <em>endereço</em>. A memória de dados devolve o dado, e MemToReg = 1 leva esse dado ao banco.</div>
         <div class="theory-card"><strong>Sinais no tipo R</strong> RegWrite = 1, ALUSrc = 0, MemToReg = 0 e ALUOp = 10. A memória de dados e o desvio não participam.</div>
       </div>
     </details>
 
+    <div class="cenarios" role="radiogroup" aria-label="Escolha o tipo de instrução">
+      <span class="lab">Tipo:</span>
+      <span id="tipos" style="display:contents"></span>
+    </div>
     <div class="cenarios" role="radiogroup" aria-label="Escolha a instrução">
       <span class="lab">Instrução:</span>
       <span id="variantes" style="display:contents"></span>
-      <span class="ac-dica" style="margin:0">com t0 = 12 e t1 = 10, no endereço 0x0008</span>
+      <span class="ac-dica" style="margin:0">no endereço 0x0008, com t0 = 12 (no lw, t0 = 0x1000 e a memória guarda 42 em 0x1004)</span>
     </div>
 
     <section class="ac-card" aria-label="Circuito">
@@ -123,7 +130,7 @@
         <span class="lg-atual">neste passo (traço grosso)</span>
         <span class="lg-feito">já usado</span>
         <span class="lg-futuro">ainda vai usar (apagado)</span>
-        <span class="lg-nu">não usado no tipo R (pontilhado)</span>
+        <span class="lg-nu" id="lg-nu">não usado (pontilhado)</span>
         <span class="lg-ctrl">sinal de controle</span>
       </div>
       <div class="quadro"><svg id="svg" role="group" aria-label="Datapath monociclo do RISC-V. Use Tab para percorrer os blocos e fios."></svg></div>
@@ -158,6 +165,6 @@
 
   <script src="../js/rv32i.js"></script>
   <script src="../js/datapath.js"></script>
-  <script>Datapath.montar({ tipo: 'R' });</script>
+  <script>Datapath.montar({ tipos: ['R', 'I'] });</script>
 </body>
 </html>

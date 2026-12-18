@@ -73,6 +73,7 @@
   var TIPOS = {
     R: {
       nome: 'Tipo R', ex: 'add, sub, and, or: operam com dois registradores',
+      sub: 'Veja o caminho de uma instrução <code>add</code> (ou sub, and, or) dentro do processador, um passo de cada vez. O desenho segue a figura do livro e os nomes dos blocos do VIDE. Instruções do tipo R usam <strong>dois registradores</strong>.',
       variantes: [
         { id: 'add', asm: 'add t2, t0, t1', op: 'ADD', f: function (a, b) { return (a + b) | 0; }, sinal: '+' },
         { id: 'sub', asm: 'sub t2, t0, t1', op: 'SUB', f: function (a, b) { return (a - b) | 0; }, sinal: '−' },
@@ -80,11 +81,11 @@
         { id: 'or',  asm: 'or t2, t0, t1',  op: 'OR',  f: function (a, b) { return a | b; }, sinal: 'OU' }
       ],
       /* usados no tipo R; o resto aparece apagado (e some no Modo simples) */
-      usados: ['pc','soma4','imem','sep','ctrl','banco','muxalu','ula','ctrlula','muxmem','muxpc',
+      usados: function () { return ['pc','soma4','imem','sep','ctrl','banco','muxalu','ula','ctrlula','muxmem','muxpc',
         'pc_imem','pc_soma','soma_muxpc','muxpc_pc','imem_sep','op','rs1','rs2','rd','funct','lido1','lido2','mux_ula','res_mux','mux_banco',
-        'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite'],
-      sinais: { c_branch: '0', c_memread: '0', c_memtoreg: '0', c_aluop: '10', c_memwrite: '0', c_alusrc: '0', c_regwrite: '1' },
-      estado: function (v, V) {
+        'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite']; },
+      sinais: function () { return { c_branch: '0', c_memread: '0', c_memtoreg: '0', c_aluop: '10', c_memwrite: '0', c_alusrc: '0', c_regwrite: '1' }; },
+      estado: function (V) {
         var PC = 8, a = 12, b = 10, r = V.f(a, b);
         var w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w);
         return { pc: PC, pc4: PC + 4, w: w, d: d, a: a, b: b, r: r, V: V, f3: (w >>> 12) & 7, f7: w >>> 25 };
@@ -137,7 +138,95 @@
           ctrlula: 'ALUOp = 10 e funct → operação ' + Vn.op,
           ctrl: 'Opcode ' + bin(s.w & 127, 7) + ' (tipo R): RegWrite = 1; os demais sinais = 0; ALUOp = 10.'
         };
-        if (TIPOS.R.sinais[id] !== undefined) return W[id].sinal + ' = ' + TIPOS.R.sinais[id];
+        return m[id] || null;
+      }
+    },
+    I: {
+      nome: 'Tipo I', ex: 'addi e lw: um registrador e um número de 12 bits',
+      sub: 'Instruções do tipo I usam <strong>um registrador e um número (imediato) de 12 bits</strong>. Veja <code>addi</code> (soma com um número) e <code>lw</code> (lê da memória).',
+      variantes: [
+        { id: 'addi', asm: 'addi t2, t0, 5', lw: false, imm: 5, base: 12 },
+        { id: 'addin', asm: 'addi t2, t0, -3', lw: false, imm: -3, base: 12 },
+        { id: 'lw', asm: 'lw t2, 4(t0)', lw: true, imm: 4, base: 4096 }
+      ],
+      usados: function (V) {
+        var u = ['pc','soma4','imem','sep','ctrl','banco','imm','muxalu','ula','ctrlula','muxmem','muxpc',
+          'pc_imem','pc_soma','soma_muxpc','muxpc_pc','imem_sep','op','rs1','rd','imm_in','funct','lido1','imm_mux','mux_ula','mux_banco',
+          'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite'];
+        return u.concat(V.lw ? ['dmem', 'res_dmem', 'dmem_mux'] : ['res_mux']);
+      },
+      sinais: function (V) {
+        return { c_branch: '0', c_memread: V.lw ? '1' : '0', c_memtoreg: V.lw ? '1' : '0', c_aluop: V.lw ? '00' : '10', c_memwrite: '0', c_alusrc: '1', c_regwrite: '1' };
+      },
+      estado: function (V) {
+        var PC = 8, w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w);
+        var r = (V.base + V.imm) | 0;
+        return { pc: PC, pc4: PC + 4, w: w, d: d, a: V.base, imm: V.imm, imm12: bin(V.imm & 0xFFF, 12), imm32: V.imm >>> 0, r: r, mem: 42, V: V, f3: (w >>> 12) & 7, f7: w >>> 25,
+          dado: V.lw ? 42 : r };
+      },
+      passos: function (s) {
+        var V = s.V, ops = bin(s.w & 127, 7);
+        var imtxt = s.imm < 0 ? 'O imediato ' + s.imm + ' tem 12 bits (<code>' + s.imm12 + '</code>). O gerador estende o sinal para 32 bits: <code>' + hx(s.imm32, 8) + '</code>.' :
+          'O imediato ' + s.imm + ' tem 12 bits (<code>' + s.imm12 + '</code>). O gerador estende o sinal para 32 bits: <code>' + hx(s.imm32, 8) + '</code>.';
+        var P = [
+          { t: 'Buscar a instrução', atual: ['pc', 'pc_imem', 'imem'],
+            txt: 'O PC guarda ' + hx(s.pc) + '. Esse endereço vai à memória de instruções, que devolve <code>' + hx(s.w, 8) + '</code> (' + esc(V.asm) + ').',
+            chips: [[448, 642, 'PC = ' + hx(s.pc)], [562, 654, 'sai ' + hx(s.w, 8)]], foco: 'imem' },
+          { t: 'Separar os campos', atual: ['sep', 'imem_sep', 'op', 'rs1', 'rd', 'imm_in', 'funct'],
+            txt: 'Opcode <code>' + ops + '</code> (tipo I), rs1 = 5 (t0), rd = 7 (t2). Os 12 bits da esquerda não são registrador: são o <strong>imediato</strong> (' + s.imm + ').',
+            chips: [[700, 376, ops], [712, 507, '5 (t0)'], [712, 587, '7 (t2)'], [725, 708, 'imm = ' + s.imm], [880, 812, 'funct3=' + bin(s.f3, 3)]], foco: 'sep' },
+          { t: 'O controle decide', atual: ['ctrl', 'op', 'ctrlula', 'funct', 'c_aluop', 'c_branch', 'c_memread', 'c_memtoreg', 'c_memwrite', 'c_alusrc', 'c_regwrite'],
+            txt: V.lw ? 'Para lw: <strong>ALUSrc = 1</strong> (usa o imediato), <strong>MemRead = 1</strong>, <strong>MemToReg = 1</strong> e RegWrite = 1. ALUOp = 00: a ULA só soma, para calcular o endereço.' :
+              'Para addi: <strong>ALUSrc = 1</strong> (usa o imediato) e RegWrite = 1. ALUOp = 10 e funct3 = 000 fazem a ULA somar.',
+            chips: [], foco: 'ctrl' },
+          { t: 'Ler o registrador e gerar o imediato', atual: ['banco', 'rs1', 'lido1', 'imm', 'imm_in'],
+            txt: 'O banco lê só rs1: t0 = <strong>' + (V.lw ? hx(s.a) + ' (' + s.a + ')' : s.a) + '</strong>. ' + imtxt,
+            chips: [[968, 472, V.lw ? hx(s.a) : String(s.a)], [918, 752, hx(s.imm32, 8)]], foco: 'imm' },
+          { t: V.lw ? 'A ULA calcula o endereço' : 'A ULA calcula', atual: ['muxalu', 'imm_mux', 'mux_ula', 'lido1', 'ula', 'c_alusrc'],
+            txt: 'ALUSrc = 1: o MUX deixa passar o <strong>imediato</strong>, não o registrador. ' + (V.lw ? 'A ULA soma ' + hx(s.a) + ' + ' + s.imm + ' = <strong>' + hx(s.r) + '</strong>: é o endereço do dado.' : 'A ULA soma <strong>' + s.a + (s.imm < 0 ? ' + (' + s.imm + ')' : ' + ' + s.imm) + ' = ' + s.r + '</strong>.'),
+            chips: [[1075, 468, V.lw ? 'ADD: ' + hx(s.a) + ' + ' + s.imm : 'ADD: ' + s.a + ' + ' + s.imm], [1135, 592, '= ' + (V.lw ? hx(s.r) : s.r)]], foco: 'ula' }
+        ];
+        if (V.lw) {
+          P.push({ t: 'Ler da memória de dados', atual: ['res_dmem', 'dmem', 'c_memread'],
+            txt: 'MemRead = 1. O resultado da ULA entra como endereço na <strong>memória de dados</strong>, que devolve o dado guardado em ' + hx(s.r) + ': <strong>' + s.mem + '</strong>.',
+            chips: [[1180, 508, hx(s.r)], [1345, 600, String(s.mem)]], foco: 'dmem' });
+          P.push({ t: 'Escolher o dado da memória', atual: ['dmem_mux', 'muxmem', 'c_memtoreg'],
+            txt: 'MemToReg = 1: o MUX escolhe o <strong>dado lido da memória</strong>, não o resultado da ULA.',
+            chips: [[1345, 600, String(s.mem)]], foco: 'muxmem' });
+        } else {
+          P.push({ t: 'Escolher o resultado', atual: ['res_mux', 'muxmem', 'c_memtoreg'],
+            txt: 'MemToReg = 0: o MUX escolhe o resultado da ULA. A memória de dados não é usada no addi (está apagada).',
+            chips: [[1245, 452, String(s.r)]], foco: 'muxmem' });
+        }
+        P.push({ t: 'Escrever e avançar o PC', atual: ['mux_banco', 'banco', 'c_regwrite', 'soma4', 'pc_soma', 'soma_muxpc', 'muxpc', 'muxpc_pc', 'pc'],
+          txt: 'RegWrite = 1: o banco guarda <strong>' + s.dado + '</strong> em t2. No mesmo ciclo, PC + 4 = ' + hx(s.pc4) + ' vira o novo PC.',
+          chips: [[900, 782, s.dado + ' → t2'], [448, 642, 'PC = ' + hx(s.pc4)]], foco: 'banco' });
+        return P;
+      },
+      valor: function (id, s, passo) {
+        var V = s.V;
+        var m = {
+          pc: passo >= 6 ? 'Depois do ciclo: ' + hx(s.pc4) + ' (antes: ' + hx(s.pc) + ')' : 'Valor: ' + hx(s.pc) + ' (' + s.pc + ' em decimal)',
+          pc_imem: 'Valor: ' + hx(s.pc) + ' (' + s.pc + ')',
+          imem: 'Instrução lida: ' + hx(s.w, 8) + ' = ' + esc(V.asm),
+          imem_sep: 'Valor: ' + hx(s.w, 8) + ' = ' + (s.w >>> 0) + ' em decimal. Bits: ' + bin(s.w, 32).replace(/(.{4})(?=.)/g, '$1 '),
+          op: 'Valor: ' + bin(s.w & 127, 7) + ' = ' + (s.w & 127) + ' (opcode ' + (V.lw ? 'de load' : 'de operação com imediato') + ')',
+          rs1: 'Valor: 5 (registrador x5 = t0)', rd: 'Valor: 7 (registrador x7 = t2)',
+          imm_in: 'Bits [31:20] = ' + s.imm12 + ' (' + s.imm + ' com sinal)',
+          funct: 'funct3 = ' + bin(s.f3, 3) + ' (' + s.f3 + ')',
+          imm: 'Imediato de 12 bits ' + s.imm12 + ' = ' + s.imm + ' → 32 bits: ' + hx(s.imm32, 8),
+          imm_mux: 'Valor: ' + s.imm + ' (' + hx(s.imm32, 8) + ')', lido1: 'Valor: ' + (V.lw ? hx(s.a) + ' = ' : '') + s.a,
+          mux_ula: 'Valor: ' + s.imm + ' (veio do imediato, ALUSrc = 1)',
+          ula: 'Operação ADD: ' + s.a + (s.imm < 0 ? ' + (' + s.imm + ')' : ' + ' + s.imm) + ' = ' + s.r + (V.lw ? ' = ' + hx(s.r) : '') + '. Zero = 0.',
+          res_mux: 'Valor: ' + s.r, res_dmem: 'Endereço: ' + hx(s.r) + ' (' + s.r + ')',
+          dmem: 'Endereço ' + hx(s.r) + ' → dado ' + s.mem + '. MemRead = 1.', dmem_mux: 'Valor: ' + s.mem,
+          mux_banco: 'Valor: ' + s.dado + ', será escrito em t2 (x7)',
+          muxmem: V.lw ? 'MemToReg = 1 → passa o dado da memória: ' + s.mem : 'MemToReg = 0 → passa o resultado da ULA: ' + s.r,
+          banco: passo >= 3 ? 'Leu t0 = ' + s.a + (passo >= 5 ? '. Escreve t2 = ' + s.dado + '.' : '.') : 'Neste exemplo t0 = ' + s.a + '.',
+          soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), soma_muxpc: 'Valor: ' + hx(s.pc4), muxpc: 'Seleção = 0 (sem desvio): passa PC + 4 = ' + hx(s.pc4), muxpc_pc: 'Valor: ' + hx(s.pc4),
+          ctrlula: 'ALUOp = ' + (V.lw ? '00' : '10') + ' → operação ADD',
+          ctrl: 'Opcode ' + bin(s.w & 127, 7) + ': ALUSrc = 1, RegWrite = 1' + (V.lw ? ', MemRead = 1, MemToReg = 1' : '') + '.'
+        };
         return m[id] || null;
       }
     }
@@ -196,7 +285,7 @@
   }
 
   /* ---------------- Controlador da página ---------------- */
-  var tipo, estado, passos, passo, variante;
+  var tipo, estado, passos, passo, variante, cur;
   function ids() { return Object.keys(B).concat(Object.keys(W)); }
 
   function aplicar() {
@@ -204,7 +293,7 @@
     var feito = {};
     for (var i = 0; i < passo; i++) passos[i].atual.forEach(function (x) { feito[x] = 1; });
     var atual = {}; P.atual.forEach(function (x) { atual[x] = 1; });
-    var usado = {}; T.usados.forEach(function (x) { usado[x] = 1; });
+    var usado = {}; cur.usados.forEach(function (x) { usado[x] = 1; });
     var futuro = {};
     for (var j = passo + 1; j < passos.length; j++) passos[j].atual.forEach(function (x) { futuro[x] = 1; });
     document.querySelectorAll('#svg [data-id]').forEach(function (g) {
@@ -215,7 +304,7 @@
     /* rótulos dos sinais de controle com o valor */
     document.querySelectorAll('#svg [data-sinal]').forEach(function (t) {
       var id = t.getAttribute('data-sinal');
-      t.textContent = W[id].sinal + (passo >= 2 ? ' = ' + T.sinais[id] : '');
+      t.textContent = W[id].sinal + (passo >= 2 ? ' = ' + cur.sinais[id] : '');
     });
     $('svg').classList.toggle('esconde-bits', passo === 1);
     /* chips de valores */
@@ -234,11 +323,11 @@
     inspetor(P.foco);
   }
   function inspetor(id) {
-    var T = TIPOS[tipo], info = B[id] || W[id], usado = T.usados.indexOf(id) >= 0;
+    var T = TIPOS[tipo], info = B[id] || W[id], usado = cur.usados.indexOf(id) >= 0;
     var h = '<h3>' + esc(W[id] && W[id].c ? 'Sinal ' + W[id].sinal : info.nome) + '</h3>';
-    var v = usado ? T.valor(id, estado, passo) : null;
+    var v = usado ? (cur.sinais[id] !== undefined ? W[id].sinal + ' = ' + cur.sinais[id] : T.valor(id, estado, passo)) : null;
     if (v) h += '<p><strong>' + v + '</strong></p>';
-    if (!usado) h += '<p><strong>Não é usado no ' + T.nome.toLowerCase() + '.</strong></p>';
+    if (!usado) h += '<p><strong>Não é usado no ' + T.nome.replace('Tipo', 'tipo') + '.</strong></p>';
     h += '<p>' + esc(info.desc) + '</p>';
     $('inspetor').innerHTML = h;
   }
@@ -249,7 +338,12 @@
   }
   function iniciar(t, v) {
     tipo = t; variante = v; var T = TIPOS[t], V = T.variantes.filter(function (x) { return x.id === v; })[0];
-    estado = T.estado(null, V); passos = T.passos(estado); passo = 0; aplicar();
+    cur = { usados: T.usados(V), sinais: T.sinais(V) };
+    estado = T.estado(V); passos = T.passos(estado); passo = 0;
+    var tt = $('titulo-tipo'); if (tt) tt.textContent = 'Datapath: ' + T.nome.replace('Tipo', 'tipo');
+    var ln = $('lg-nu'); if (ln) ln.textContent = 'não usado no ' + T.nome.replace('Tipo', 'tipo') + ' (pontilhado)';
+    var sb = $('sub-tipo'); if (sb) sb.innerHTML = T.sub || '';
+    aplicar();
   }
 
   function montar(cfg) {
@@ -274,17 +368,30 @@
       if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); ir(passo + 1, true); }
       else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); ir(passo - 1, true); }
     });
-    var T = TIPOS[cfg.tipo];
-    $('variantes').innerHTML = T.variantes.map(function (v, i) {
-      return '<button type="button" class="cen-btn" role="radio" data-v="' + v.id + '" aria-checked="' + (i === 0 ? 'true' : 'false') + '">' + esc(v.asm) + '</button>';
-    }).join('');
-    document.querySelectorAll('#variantes .cen-btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        document.querySelectorAll('#variantes .cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
-        iniciar(cfg.tipo, b.dataset.v); if (window.AC && AC.som) AC.som.destaque();
+    var lista = cfg.tipos || [cfg.tipo];
+    var ini = (/[?&]tipo=([A-Z])/.exec(location.search) || [])[1];
+    var atualTipo = lista.indexOf(ini) >= 0 ? ini : lista[0];
+    function escolherTipo(t, comSom) {
+      var T = TIPOS[t];
+      $('tipos').innerHTML = lista.map(function (x) {
+        return '<button type="button" class="cen-btn" role="radio" data-t="' + x + '" aria-checked="' + (x === t ? 'true' : 'false') + '">' + esc(TIPOS[x].nome) + '</button>';
+      }).join('');
+      document.querySelectorAll('#tipos .cen-btn').forEach(function (b) {
+        b.addEventListener('click', function () { escolherTipo(b.dataset.t, true); });
       });
-    });
-    iniciar(cfg.tipo, T.variantes[0].id);
+      $('variantes').innerHTML = T.variantes.map(function (v, i) {
+        return '<button type="button" class="cen-btn" role="radio" data-v="' + v.id + '" aria-checked="' + (i === 0 ? 'true' : 'false') + '">' + esc(v.asm) + '</button>';
+      }).join('');
+      document.querySelectorAll('#variantes .cen-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.querySelectorAll('#variantes .cen-btn').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+          iniciar(t, b.dataset.v); if (window.AC && AC.som) AC.som.destaque();
+        });
+      });
+      iniciar(t, T.variantes[0].id);
+      if (comSom && window.AC && AC.som) AC.som.destaque();
+    }
+    escolherTipo(atualTipo, false);
   }
   window.Datapath = { montar: montar, TIPOS: TIPOS };
 })();
