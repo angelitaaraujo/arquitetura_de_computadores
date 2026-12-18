@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Decodificador de instruções — Arquitetura de Computadores</title>
+  <link rel="icon" href="../index_files/logotipo.png">
+  <link rel="stylesheet" href="../css/basecoat.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/animacoes.css">
+  <script src="../js/tema.js"></script>
+  <style>
+    .entrada { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: stretch; margin: 0.6rem 0; }
+    .entrada input {
+      flex: 1 1 18rem; min-height: 48px; font: 700 1.05rem ui-monospace, Menlo, Consolas, monospace;
+      border: 2px solid var(--border-color); border-radius: 10px; padding: 0.4rem 0.8rem; background: var(--bg-card); color: var(--text-main);
+    }
+    .exemplos { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.4rem 0 1rem; }
+    .exemplos .lab { font-weight: 800; }
+    .ex-btn { border: 2px solid var(--border-color); background: var(--bg-card); color: var(--text-main); border-radius: 8px; padding: 0.3rem 0.7rem; min-height: 44px; font: 700 0.9rem ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+    .erro { border-left: 6px solid #B3261E; background: rgba(179, 38, 30, 0.1); padding: 0.6rem 0.9rem; border-radius: 6px; font-weight: 700; }
+    .erro::before { content: '⚠ Atenção: '; }
+    .bits32 { font: 800 1.15rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.05em; word-spacing: 0.6em; overflow-wrap: anywhere; margin: 0.4rem 0; }
+    .opcoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+    .op-btn { border: 3px solid var(--brand-orange); background: var(--bg-card); color: var(--text-main); border-radius: 12px; min-height: 52px; min-width: 7rem; padding: 0.4rem 0.9rem; font-weight: 800; cursor: pointer; text-align: left; }
+    .op-btn small { display: block; font-weight: 600; color: var(--text-muted); }
+    .op-btn.errou { border-style: dashed; opacity: 0.6; }
+    .op-btn.errou::after { content: ' ✗'; }
+    .op-btn.acertou { background: var(--brand-green); color: #fff; }
+    .op-btn.acertou small { color: #e6efe9; }
+    .op-btn.acertou::after { content: ' ✓'; }
+    html.modo-simples .op-extra { display: none; }
+    .faixa { display: flex; gap: 3px; margin: 0.6rem 0; overflow-x: auto; padding-bottom: 0.3rem; }
+    .fx { flex: var(--p) 1 0; min-width: 4.2rem; border: 2px solid var(--brand-green); border-radius: 8px; padding: 0.3rem 0.4rem; text-align: center; background: var(--bg-card); }
+    .fx:nth-child(odd) { border-style: solid; }
+    .fx:nth-child(even) { border-style: dashed; }
+    .fx b { display: block; font-size: 0.8rem; }
+    .fx .b { display: block; font: 800 0.9rem ui-monospace, Menlo, Consolas, monospace; word-spacing: 0.3em; }
+    .fx small { color: var(--text-muted); font-size: 0.72rem; }
+    table.campos { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.95rem; }
+    table.campos th, table.campos td { border: 1px solid var(--border-color); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+    table.campos th { background: var(--code-bg); }
+    table.campos td.m { font: 800 0.95rem ui-monospace, Menlo, Consolas, monospace; }
+    .tabela-rolagem { overflow-x: auto; }
+    html.modo-simples .col-bits { display: none; }
+    .resumo { background: var(--code-bg); border-radius: 10px; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
+    .resumo code { font-weight: 800; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+  </style>
+  <link rel="stylesheet" href="../css/acessibilidade.css">
+  <script src="../js/acessibilidade.js" defer></script>
+</head>
+<body>
+  <a href="#animacao" class="skip-link">Pular para a animação</a>
+
+  <header class="futuristic-header" role="banner">
+    <div class="top-bar-flex">
+      <div class="brand-title">
+        <span>🔎 Decodificador</span>
+        <span class="brand-badge">RISC-V</span>
+      </div>
+      <div class="control-group" role="group" aria-label="Controles da página">
+        <a class="btn-icon" href="index.html" aria-label="Voltar para a seção RISC-V">← Voltar</a>
+        <button type="button" id="btn-som" class="btn-icon" aria-pressed="true" title="Ativar ou desativar o som"><span id="som-icone">🔊 Som ativo</span></button>
+        <div class="zoom-group" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-menos" class="btn-icon" aria-label="Diminuir o zoom" title="Diminuir">−</button>
+          <button type="button" id="zoom-reset" class="btn-icon">🔍 100%</button>
+          <button type="button" id="zoom-mais" class="btn-icon" aria-label="Aumentar o zoom" title="Aumentar">+</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Alternar tema claro e escuro">🌓 Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="anim-main" id="animacao">
+    <nav class="anim-breadcrumb" aria-label="Você está em">
+      <a href="../index.html">Início</a> › <a href="index.html">RISC-V</a> › Decodificador
+    </nav>
+
+    <div class="anim-titulo">
+      <h2>Decodificador de instruções</h2>
+      <span class="quadradinhos" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+    </div>
+    <p class="anim-sub">Cole uma instrução do RV32I, tente dizer o <strong>tipo</strong> e depois veja a página separar os campos.</p>
+
+    <div class="pref-bar" role="group" aria-label="Preferências de leitura">
+      <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
+    </div>
+
+    <details class="theory-details">
+      <summary class="theory-summary">
+        <span>📖 Teoria em resumo (formatos de instrução)</span>
+        <span class="seta" aria-hidden="true">▼</span>
+      </summary>
+      <div class="theory-grid">
+        <div class="theory-card"><strong>Todas têm 32 bits</strong> Os 7 bits da direita são o <code>opcode</code>. Ele diz a operação e qual é o formato.</div>
+        <div class="theory-card"><strong>R</strong> Operações entre registradores: <code>add, sub, and, or</code>. Campos: funct7, rs2, rs1, funct3, rd, opcode.</div>
+        <div class="theory-card"><strong>I</strong> Registrador e um número de 12 bits: <code>addi</code>, loads (<code>lw</code>) e <code>jalr</code>.</div>
+        <div class="theory-card"><strong>S</strong> Guardar na memória: <code>sw</code>. O número de 12 bits fica dividido em dois pedaços.</div>
+        <div class="theory-card"><strong>B</strong> Desvios condicionais: <code>beq, bne</code>. A distância fica espalhada pelos campos.</div>
+        <div class="theory-card"><strong>U e J</strong> U: <code>lui, auipc</code> com 20 bits altos. J: <code>jal</code>, salto com distância de 21 bits.</div>
+        <div class="theory-card"><strong>Registradores</strong> rs1, rs2 e rd têm 5 bits: valores de 0 a 31 (x0 a x31).</div>
+      </div>
+    </details>
+
+    <section class="ac-card" aria-label="Instrução">
+      <form class="entrada" id="form" autocomplete="off">
+        <label for="entrada" class="ac-so-leitor">Instrução em hexa, binário ou assembly</label>
+        <input id="entrada" type="text" inputmode="text" spellcheck="false" placeholder="Ex.: 0x00A00293   ou   add t2, t0, t1" aria-describedby="ajuda">
+        <button type="submit" class="ac-btn primario">Analisar</button>
+      </form>
+      <p class="ac-dica" id="ajuda">Aceita hexa (0x006283B3), 32 bits em binário ou assembly sem pseudoinstruções (add, addi, lw, sw, beq, lui, jal...).</p>
+      <div class="exemplos" role="group" aria-label="Exemplos prontos">
+        <span class="lab">Exemplos:</span>
+        <button type="button" class="ex-btn" data-t="add t2, t0, t1">add</button>
+        <button type="button" class="ex-btn" data-t="addi t0, x0, 10">addi</button>
+        <button type="button" class="ex-btn" data-t="lw a0, 4(sp)">lw</button>
+        <button type="button" class="ex-btn" data-t="sw t2, 0(a0)">sw</button>
+        <button type="button" class="ex-btn" data-t="beq t0, t1, 8">beq</button>
+        <button type="button" class="ex-btn" data-t="lui a0, 0x12345">lui</button>
+        <button type="button" class="ex-btn" data-t="jal ra, 8">jal</button>
+      </div>
+      <div id="saida" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-container">
+      <p class="footer-brand">Arquitetura de Computadores · Profª Angelita Rettore de Araujo</p>
+      <p class="footer-pill">IFC Campus Videira</p>
+      <p class="footer-year">© 2027 · Bacharelado em Ciência da Computação</p>
+    </div>
+  </footer>
+
+  <script src="../js/rv32i.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    function som(x) { if (window.AC && AC.som && AC.som[x]) AC.som[x](); }
+    function $(id) { return document.getElementById(id); }
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+    function bin(v, n) { return (v >>> 0).toString(2).padStart(n, '0').replace(/(?=(?:.{4})+$)/g, ' ').trim(); }
+    function bin32(w) { return bin(w, 32); }
+    var TIPOS = {
+      R: ['R', 'registradores', 'Opera com dois registradores e guarda em um terceiro (add, sub...).'],
+      I: ['I', 'imediato', 'Um registrador e um número de 12 bits (addi, lw, jalr).'],
+      S: ['S', 'store', 'Guarda um registrador na memória (sw).'],
+      B: ['B', 'branch', 'Desvio condicional: compara dois registradores (beq).'],
+      U: ['U', 'upper', 'Constante de 20 bits nos bits altos (lui, auipc).'],
+      J: ['J', 'jump', 'Salto incondicional (jal).']
+    };
+    var ORDEM = ['R', 'I', 'S', 'B', 'U', 'J'];
+    var atual = null, acertou = false, tentativas = 0;
+
+    function aleatorioOutro(t) {
+      var outros = ORDEM.filter(function (x) { return x !== t; });
+      /* sempre o mesmo "outro" para o mesmo tipo: tela previsível */
+      return outros[(ORDEM.indexOf(t) + 1) % outros.length];
+    }
+    function mostrarPergunta() {
+      var t = atual.tipo, extra = aleatorioOutro(t);
+      var h = '<h3>Qual é o tipo desta instrução?</h3><p class="bits32" aria-label="32 bits da instrução">' + bin32(atual.w) + '</p>' +
+        '<p>Dica: olhe os 7 bits da direita (opcode): <code>' + (atual.w & 0x7F).toString(2).padStart(7, '0') + '</code>.</p>' +
+        '<div class="opcoes" role="group" aria-label="Escolha o tipo">' +
+        ORDEM.map(function (x) {
+          var vis = (x === t || x === extra) ? '' : ' op-extra';
+          return '<button type="button" class="op-btn' + vis + '" data-t="' + x + '">Tipo ' + x + '<small>' + TIPOS[x][1] + '</small></button>';
+        }).join('') + '</div>' +
+        '<p id="feedback" aria-live="polite" style="font-weight:700"></p>' +
+        '<button type="button" class="ac-btn" id="ver">Mostrar os campos sem tentar</button>';
+      $('saida').innerHTML = h;
+      $('ver').addEventListener('click', function () { revelar(); });
+      document.querySelectorAll('.op-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (acertou) return;
+          tentativas++;
+          if (b.dataset.t === atual.tipo) {
+            acertou = true; b.classList.add('acertou'); som('certo');
+            $('feedback').textContent = 'Certo! Tipo ' + atual.tipo + '. ' + (tentativas === 1 ? 'De primeira.' : 'Você chegou lá.') + ' Veja os campos abaixo.';
+            revelar();
+          } else {
+            b.classList.add('errou'); b.setAttribute('aria-label', 'Tipo ' + b.dataset.t + ', errado'); som('errado');
+            $('feedback').textContent = 'Ainda não é o tipo ' + b.dataset.t + '. Olhe o opcode de novo e tente outra opção.';
+          }
+        });
+      });
+    }
+    function revelar() {
+      var d = atual, T = TIPOS[d.tipo];
+      var tot = 32;
+      var faixa = d.campos.map(function (c) {
+        var n = c.hi - c.lo + 1;
+        return '<div class="fx" style="--p:' + n + '"><b>' + esc(c.nome) + '</b><span class="b">' + bin(c.valor, n) + '</span><small>bits ' + c.hi + ' a ' + c.lo + '</small></div>';
+      }).join('');
+      var linhas = d.campos.map(function (c) {
+        var n = c.hi - c.lo + 1;
+        return '<tr><th scope="row">' + esc(c.nome) + '</th><td>' + c.hi + ' a ' + c.lo + ' (' + n + ' bits)</td><td class="m col-bits">' + bin(c.valor, n) + '</td><td class="m">' + c.dec + '</td><td>' + esc(c.nota) + '</td></tr>';
+      }).join('');
+      var imed = '';
+      if (d.imediato !== undefined) imed = '<p class="resumo">Imediato montado juntando os pedaços: <code>' + d.imediato + '</code> (decimal). ' + (d.tipo === 'B' || d.tipo === 'J' ? 'É a distância em bytes até o destino: PC + ' + d.imediato + '. O bit 0 não é guardado, pois é sempre 0.' : 'É o deslocamento em bytes do endereço.') + '</p>';
+      var h = '<hr style="margin:1rem 0"><h3>Tipo ' + T[0] + ' (' + T[1] + ')</h3><p>' + T[2] + '</p>' +
+        '<p class="resumo">Em assembly: <code>' + esc(d.asm) + '</code></p>' +
+        '<div class="faixa" role="img" aria-label="Campos de 32 bits, do bit 31 ao bit 0: ' + d.campos.map(function (c) { return c.nome; }).join(', ') + '">' + faixa + '</div>' +
+        '<p class="ac-dica">Bits 31 (esquerda) a 0 (direita). Cada caixa é um campo; o nome vem escrito dentro.</p>' + imed +
+        '<div class="tabela-rolagem"><table class="campos"><caption class="ac-so-leitor">Campos da instrução</caption><thead><tr><th scope="col">Campo</th><th scope="col">Posição</th><th scope="col" class="col-bits">Em bits</th><th scope="col">Decimal</th><th scope="col">O que significa</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' +
+        '<div class="botoes"><button type="button" class="ac-btn" id="outra">Tentar outra instrução</button></div>';
+      var el = $('revelado');
+      if (!el) { el = document.createElement('div'); el.id = 'revelado'; $('saida').appendChild(el); }
+      el.innerHTML = h;
+      $('outra').addEventListener('click', function () { $('entrada').value = ''; $('saida').innerHTML = ''; $('entrada').focus(); });
+      if (!acertou) som('passo');
+    }
+    function analisar(txt) {
+      acertou = false; tentativas = 0;
+      try {
+        var w = RV32I.lerEntrada(txt), d = RV32I.decodificar(w);
+        if (d.tipo === '?') throw new Error(d.erro);
+        atual = d; mostrarPergunta();
+      } catch (e) {
+        $('saida').innerHTML = '<p class="erro" role="alert">' + esc(e.message) + '</p>'; som('errado');
+      }
+    }
+    $('form').addEventListener('submit', function (ev) { ev.preventDefault(); analisar($('entrada').value); });
+    document.querySelectorAll('.ex-btn').forEach(function (b) {
+      b.addEventListener('click', function () { $('entrada').value = b.dataset.t; analisar(b.dataset.t); });
+    });
+  })();
+  </script>
+</body>
+</html>
