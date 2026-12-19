@@ -303,6 +303,82 @@
         };
         return m[id] || null;
       }
+    },
+    B: {
+      nota: 'no endereço 0x0008, com deslocamento de 16 bytes; no 1º exemplo t0 = t1 = 10 (iguais), no 2º t0 = 12 e t1 = 10',
+      nome: 'Tipo B', ex: 'beq: desvio condicional',
+      sub: 'Instruções do tipo B são <strong>desvios condicionais</strong>: comparam dois registradores e, se a condição vale, o PC <strong>salta</strong>. Veja o <code>beq</code> (desvia se forem iguais), com e sem desvio.',
+      variantes: [
+        { id: 'beq1', asm: 'beq t0, t1, 16', a: 10, b: 10, desc: 'iguais: desvia' },
+        { id: 'beq2', asm: 'beq t0, t1, 16', a: 12, b: 10, desc: 'diferentes: não desvia' }
+      ],
+      usados: function () {
+        return ['pc','soma4','imem','sep','ctrl','banco','imm','muxalu','ula','ctrlula','somab','desloca','andg','muxpc',
+          'pc_imem','pc_soma','pc_somab','soma_muxpc','muxpc_pc','imem_sep','op','rs1','rs2','imm_in','funct','lido1','lido2','mux_ula','zero','imm_desl','desl_somab','somab_muxpc','and_muxpc',
+          'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite'];
+      },
+      sinais: function () { return { c_branch: '1', c_memread: '0', c_memtoreg: 'X', c_aluop: '01', c_memwrite: '0', c_alusrc: '0', c_regwrite: '0' }; },
+      estado: function (V) {
+        var PC = 8, OFF = 16, w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w);
+        var zero = V.a === V.b ? 1 : 0, alvo = PC + OFF;
+        return { pc: PC, pc4: PC + 4, w: w, d: d, a: V.a, b: V.b, off: OFF, meio: OFF / 2, alvo: alvo, zero: zero, sel: zero, prox: zero ? alvo : PC + 4, dif: V.a - V.b,
+          hi: bin((w >>> 25) & 127, 7), lo: bin((w >>> 7) & 31, 5), V: V, f3: (w >>> 12) & 7 };
+      },
+      passos: function (s) {
+        var V = s.V, ops = bin(s.w & 127, 7), tom = s.zero ? 'Zero = 1' : 'Zero = 0';
+        return [
+          { t: 'Buscar a instrução', atual: ['pc', 'pc_imem', 'imem'],
+            txt: 'O PC guarda ' + hx(s.pc) + '. Esse endereço vai à memória de instruções, que devolve <code>' + hx(s.w, 8) + '</code> (' + esc(V.asm) + ').',
+            chips: [[448, 642, 'PC = ' + hx(s.pc)], [562, 654, 'sai ' + hx(s.w, 8)]], foco: 'imem' },
+          { t: 'Separar os campos', atual: ['sep', 'imem_sep', 'op', 'rs1', 'rs2', 'imm_in', 'funct'],
+            txt: 'Opcode <code>' + ops + '</code> (tipo B), rs1 = 5 (t0), rs2 = 6 (t1). Não existe rd. A distância do desvio (' + s.off + ' bytes) está <strong>espalhada</strong>: bits 31 a 25 = <code>' + s.hi + '</code> e bits 11 a 7 = <code>' + s.lo + '</code>. O bit 0 não é guardado (a distância é sempre par), então o valor guardado é ' + s.meio + '.',
+            chips: [[700, 376, ops], [712, 507, '5 (t0)'], [712, 547, '6 (t1)'], [725, 708, 'dist. = ' + s.off], [880, 812, 'funct3=' + bin(s.f3, 3)]], foco: 'sep' },
+          { t: 'O controle decide', atual: ['ctrl', 'op', 'ctrlula', 'funct', 'c_aluop', 'c_branch', 'c_memread', 'c_memtoreg', 'c_memwrite', 'c_alusrc', 'c_regwrite'],
+            txt: 'Para beq: <strong>Branch = 1</strong> (é um desvio), <strong>ALUSrc = 0</strong> (compara dois registradores) e <strong>ALUOp = 01</strong> (a ULA subtrai). RegWrite = 0 e MemWrite = 0: nada é escrito.',
+            chips: [], foco: 'ctrl' },
+          { t: 'Ler os registradores', atual: ['banco', 'rs1', 'rs2', 'lido1', 'lido2'],
+            txt: 'O banco lê t0 = <strong>' + s.a + '</strong> e t1 = <strong>' + s.b + '</strong>.',
+            chips: [[968, 472, String(s.a)], [935, 582, String(s.b)]], foco: 'banco' },
+          { t: 'A ULA compara (subtrai)', atual: ['muxalu', 'lido2', 'mux_ula', 'lido1', 'ula', 'c_alusrc', 'c_aluop', 'zero'],
+            txt: 'A ULA subtrai: <strong>' + s.a + ' − ' + s.b + ' = ' + s.dif + '</strong>. ' + (s.zero ? 'O resultado é zero, então os valores são iguais: a saída <strong>Zero = 1</strong>.' : 'O resultado não é zero, então os valores são diferentes: <strong>Zero = 0</strong>.'),
+            chips: [[1075, 468, 'SUB: ' + s.a + ' − ' + s.b], [1135, 592, '= ' + s.dif], [1195, 498, tom]], foco: 'ula' },
+          { t: 'Calcular o destino do desvio', atual: ['imm', 'imm_in', 'imm_desl', 'desloca', 'desl_somab', 'pc_somab', 'somab', 'somab_muxpc'],
+            txt: 'Em paralelo, o gerador de imediato monta o valor guardado (' + s.meio + '), o <strong>Desloca ←1</strong> multiplica por 2 (' + s.off + ' bytes) e o somador do desvio calcula PC + ' + s.off + ' = <strong>' + hx(s.alvo) + '</strong>. Esse é o destino, usado só se o desvio acontecer.',
+            chips: [[918, 752, String(s.meio)], [975, 276, '× 2 = ' + s.off], [1096, 296, hx(s.alvo)]], foco: 'somab' },
+          { t: 'Decidir: desviar ou não', atual: ['zero', 'c_branch', 'andg', 'and_muxpc', 'muxpc', 'soma4', 'pc_soma', 'soma_muxpc', 'somab_muxpc'],
+            txt: 'A porta E recebe Branch = 1 e ' + tom + ': <strong>1 E ' + s.zero + ' = ' + s.sel + '</strong>. ' + (s.sel ? 'Seleção 1: o MUX do PC escolhe o <strong>destino do desvio</strong>.' : 'Seleção 0: o MUX do PC escolhe <strong>PC + 4</strong> = ' + hx(s.pc4) + ' (o somador PC + 4 trabalhou o tempo todo).'),
+            chips: [[1200, 258, 'seleção = ' + s.sel]], foco: 'andg' },
+          { t: 'O PC recebe o novo valor', atual: ['muxpc', s.sel ? 'somab_muxpc' : 'soma_muxpc', 'muxpc_pc', 'pc'],
+            txt: 'No fim do ciclo o PC passa a valer <strong>' + hx(s.prox) + '</strong>. ' + (s.sel ? 'O programa pulou para outro lugar: houve desvio.' : 'O programa segue para a instrução seguinte: não houve desvio.'),
+            chips: [[448, 642, 'PC = ' + hx(s.prox)]], foco: 'pc' }
+        ];
+      },
+      valor: function (id, s, passo) {
+        var V = s.V;
+        var m = {
+          pc: passo >= 7 ? 'Depois do ciclo: ' + hx(s.prox) + ' (antes: ' + hx(s.pc) + ')' : 'Valor: ' + hx(s.pc) + ' (' + s.pc + ' em decimal)',
+          pc_imem: 'Valor: ' + hx(s.pc) + ' (' + s.pc + ')', pc_somab: 'Valor: ' + hx(s.pc) + ' (' + s.pc + ')',
+          imem: 'Instrução lida: ' + hx(s.w, 8) + ' = ' + esc(V.asm),
+          imem_sep: 'Valor: ' + hx(s.w, 8) + ' = ' + (s.w >>> 0) + ' em decimal. Bits: ' + bin(s.w, 32).replace(/(.{4})(?=.)/g, '$1 '),
+          op: 'Valor: ' + bin(s.w & 127, 7) + ' = ' + (s.w & 127) + ' (opcode de desvio)',
+          rs1: 'Valor: 5 (registrador x5 = t0)', rs2: 'Valor: 6 (registrador x6 = t1)',
+          imm_in: 'bits 31 a 25 = ' + s.hi + ' e bits 11 a 7 = ' + s.lo + ' (distância ' + s.off + ', guardada como ' + s.meio + ')',
+          funct: 'funct3 = ' + bin(s.f3, 3) + ' (' + s.f3 + '): beq',
+          imm: 'Valor guardado: ' + s.meio + ' (estendido para 32 bits). Multiplicado por 2 dá ' + s.off + '.',
+          imm_desl: 'Valor: ' + s.meio, desloca: s.meio + ' × 2 = ' + s.off, desl_somab: 'Valor: ' + s.off + ' bytes',
+          somab: 'PC + deslocamento = ' + hx(s.pc) + ' + ' + s.off + ' = ' + hx(s.alvo), somab_muxpc: 'Destino do desvio: ' + hx(s.alvo),
+          lido1: 'Valor: ' + s.a, lido2: 'Valor: ' + s.b, mux_ula: 'Valor: ' + s.b + ' (veio do registrador, ALUSrc = 0)',
+          ula: 'Operação SUB: ' + s.a + ' − ' + s.b + ' = ' + s.dif + '. Zero = ' + s.zero + '.',
+          zero: 'Zero = ' + s.zero + (s.zero ? ' (resultado da subtração é 0: iguais)' : ' (resultado diferente de 0)'),
+          andg: 'Branch (1) E Zero (' + s.zero + ') = ' + s.sel, and_muxpc: 'Seleção do MUX do PC = ' + s.sel + (s.sel ? ' (desvia)' : ' (segue em PC + 4)'),
+          muxpc: 'Seleção = ' + s.sel + ' → passa ' + (s.sel ? 'o destino do desvio ' + hx(s.alvo) : 'PC + 4 = ' + hx(s.pc4)),
+          muxpc_pc: 'Valor: ' + hx(s.prox), soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), soma_muxpc: 'Valor: ' + hx(s.pc4),
+          banco: passo >= 3 ? 'Leu t0 = ' + s.a + ' e t1 = ' + s.b + '. Não escreve nada (RegWrite = 0).' : 'Neste exemplo t0 = ' + s.a + ' e t1 = ' + s.b + '.',
+          ctrlula: 'ALUOp = 01 → operação SUB',
+          ctrl: 'Opcode ' + bin(s.w & 127, 7) + ' (desvio): Branch = 1, ALUOp = 01, ALUSrc = 0, RegWrite = 0.'
+        };
+        return m[id] || null;
+      }
     }
   };
 
@@ -455,7 +531,7 @@
         b.addEventListener('click', function () { escolherTipo(b.dataset.t, true); });
       });
       $('variantes').innerHTML = T.variantes.map(function (v, i) {
-        return '<button type="button" class="cen-btn" role="radio" data-v="' + v.id + '" aria-checked="' + (i === 0 ? 'true' : 'false') + '">' + esc(v.asm) + '</button>';
+        return '<button type="button" class="cen-btn" role="radio" data-v="' + v.id + '" aria-checked="' + (i === 0 ? 'true' : 'false') + '">' + esc(v.asm) + (v.desc ? ' (' + esc(v.desc) + ')' : '') + '</button>';
       }).join('');
       document.querySelectorAll('#variantes .cen-btn').forEach(function (b) {
         b.addEventListener('click', function () {
