@@ -38,6 +38,11 @@
     #svg .fio.futuro .vis { opacity: 0.3; }
     #svg .fio.nu .vis { opacity: 0.35; stroke-dasharray: 2 6; }
     #svg .junta { fill: var(--text-main); }
+    #svg:not(.com-ext) [data-ext] { display: none; }
+    #svg .blk[data-ext] .forma { stroke-dasharray: 10 3 2 3; }
+    #svg .fio[data-ext] .vis { stroke-dasharray: 10 3 2 3; }
+    #svg .fio[data-ext].atual .vis { stroke-dasharray: none; }
+    #svg .fio[data-ext].c .vis { stroke-dasharray: 7 4; }
     #svg g:focus { outline: none; }
     #svg g:focus-visible .forma, #svg g:focus-visible .vis { stroke: var(--brand-orange); stroke-width: 6; }
     html.sem-movimento #svg .forma, html.sem-movimento #svg .vis { transition: none; }
@@ -49,6 +54,7 @@
     .lg-feito::before { border-color: var(--text-main); }
     .lg-futuro::before { border-color: var(--text-muted); opacity: 0.5; }
     .lg-nu::before { border-top-style: dotted !important; border-color: var(--text-muted); }
+    .lg-ext::before { border-top-style: dashed !important; border-color: var(--text-main); }
     .lg-ctrl::before { border-top-style: dashed !important; border-color: #1f5fbf; }
     .layout2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin-top: 1rem; }
     @media (max-width: 900px) { .layout2 { grid-template-columns: minmax(0, 1fr); } }
@@ -100,7 +106,7 @@
 
     <details class="theory-details">
       <summary class="theory-summary">
-        <span>📖 Teoria em resumo (datapath, tipos R, I, S e B)</span>
+        <span>📖 Teoria em resumo (datapath, tipos R, I, S, B, U e J)</span>
         <span class="seta" aria-hidden="true">▼</span>
       </summary>
       <div class="theory-grid">
@@ -114,6 +120,9 @@
         <div class="theory-card"><strong>Tipo B</strong> Dois registradores comparados (rs1, rs2) e a distância do desvio, <em>espalhada</em> pelos campos. Não tem rd. Exemplos: <code>beq, bne, blt, bge</code>.</div>
         <div class="theory-card"><strong>beq</strong> A ULA subtrai os dois registradores. Se der zero (iguais), a saída Zero vale 1. A porta E combina Branch e Zero: se for 1, o PC recebe PC + distância; se for 0, recebe PC + 4.</div>
         <div class="theory-card"><strong>Desloca ←1</strong> O bit 0 da distância não é guardado (sempre 0). O valor guardado vale metade da distância; o deslocador multiplica por 2 de volta.</div>
+        <div class="theory-card"><strong>Tipo U</strong> Uma constante de 20 bits nos bits altos e um destino (rd). <code>lui</code> escreve a constante; <code>auipc</code> soma a constante ao PC. Juntos, formam constantes de 32 bits (lui + addi).</div>
+        <div class="theory-card"><strong>Tipo J</strong> <code>jal</code>: salta para PC + distância e guarda PC + 4 em rd (endereço de retorno). Com rd = x0, vira um salto simples (<code>j</code>).</div>
+        <div class="theory-card"><strong>Extensões ao datapath do livro</strong> A figura básica cobre R, lw, sw e beq. Para lui, auipc e jal acrescentamos: ALUOp = 11 (copiar B), um MUX na entrada A da ULA (ASrc), um sinal Jump e a terceira entrada do MUX MemToReg. Elas aparecem em traço-ponto.</div>
         <div class="theory-card"><strong>Extensão de sinal</strong> O imediato de 12 bits vira 32 bits copiando o bit de sinal. Assim, −3 continua valendo −3.</div>
         <div class="theory-card"><strong>lw</strong> A ULA soma o registrador base com o imediato e o resultado é o <em>endereço</em>. A memória de dados devolve o dado, e MemToReg = 1 leva esse dado ao banco.</div>
         <div class="theory-card"><strong>Sinais no tipo R</strong> RegWrite = 1, ALUSrc = 0, MemToReg = 0 e ALUOp = 10. A memória de dados e o desvio não participam.</div>
@@ -137,6 +146,7 @@
         <span class="lg-futuro">ainda vai usar (apagado)</span>
         <span class="lg-nu" id="lg-nu">não usado (pontilhado)</span>
         <span class="lg-ctrl">sinal de controle</span>
+        <span class="lg-ext" id="lg-ext" hidden>extensão ao datapath do livro (traço-ponto)</span>
       </div>
       <div class="quadro"><svg id="svg" role="group" aria-label="Datapath monociclo do RISC-V. Use Tab para percorrer os blocos e fios."></svg></div>
       <p class="ac-dica">Passe o mouse, toque ou use <span class="ac-tecla">Tab</span> em um bloco ou fio para ver o valor.</p>
@@ -170,6 +180,6 @@
 
   <script src="../js/rv32i.js"></script>
   <script src="../js/datapath.js"></script>
-  <script>Datapath.montar({ tipos: ['R', 'I', 'S', 'B'] });</script>
+  <script>Datapath.montar({ tipos: ['R', 'I', 'S', 'B', 'U', 'J'] });</script>
 </body>
 </html>

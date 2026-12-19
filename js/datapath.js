@@ -27,6 +27,7 @@
     somab:   { nome: 'Somador do desvio', desc: 'Soma o PC com o deslocamento do desvio: endereço de destino de beq, bne...' },
     desloca: { nome: 'Desloca ←1', desc: 'Multiplica o imediato por 2 (desloca 1 bit), pois os desvios andam de 2 em 2 bytes.' },
     andg:    { nome: 'E (AND) do desvio', desc: 'Só desvia se o controle disse "Branch" E a ULA indicou resultado zero.' },
+    muxa:    { ext: 1, nome: 'MUX (ASrc) — extensão', desc: 'Extensão ao datapath do livro: escolhe a primeira entrada da ULA. 0 = registrador rs1, 1 = PC (usado pelo auipc).' },
     muxpc:   { nome: 'MUX do PC', desc: 'Escolhe o próximo PC: 0 = PC + 4, 1 = endereço do desvio.' }
   };
 
@@ -59,6 +60,10 @@
     desl_somab:{ nome: 'Desloca → somador do desvio', p: [[1017,247],[1060,247]], desc: 'Segunda entrada do somador do desvio.' },
     somab_muxpc:{ nome: 'Endereço do desvio', p: [[1116,222],[1250,222]], desc: 'Leva o destino do desvio à entrada 1 do MUX do PC.' },
     and_muxpc: { nome: 'Seleção do MUX do PC', p: [[1220,287],[1263,287],[1263,242]], desc: 'Escolhe se o PC segue em PC + 4 (0) ou salta (1).' },
+    pc_muxa:   { ext: 1, nome: 'PC → MUX ASrc (extensão)', p: [[480,547],[480,850],[930,850],[930,500],[955,500]], desc: 'Extensão: leva o PC à ULA (auipc soma o PC com o imediato).' },
+    pc4_muxmem:{ ext: 1, nome: 'PC + 4 → MUX MemToReg (extensão)', p: [[575,165],[575,125],[1445,125],[1445,605],[1383,605],[1383,577]], desc: 'Extensão: o jal guarda PC + 4 (endereço de retorno) no registrador rd, pela terceira entrada do MUX MemToReg.' },
+    c_jump:    { ext: 1, c: 1, sinal: 'Jump', y: 282, lab: [1000, 278], p: function () { return [[ex(282),282],[1150,282],[1150,262],[1263,262]]; }, desc: 'Extensão: liga no jal. Força o MUX do PC a escolher o destino do salto.' },
+    c_asrc:    { ext: 1, c: 1, sinal: 'ASrc', y: 424, lab: [842, 440], p: function () { return [[778,424],[960,424],[960,459]]; }, desc: 'Extensão: escolhe a primeira entrada da ULA. 0 = registrador, 1 = PC.' },
     c_branch:  { c: 1, sinal: 'Branch', y: 298, p: function () { return [[ex(298),298],[1140,298],[1140,277],[1180,277]]; }, desc: 'Liga em instruções de desvio.' },
     c_memread: { c: 1, sinal: 'MemRead', y: 318, p: function () { return [[ex(318),318],[1210,318],[1210,472]]; }, desc: 'Liga a leitura da memória de dados (lw).' },
     c_memtoreg:{ c: 1, sinal: 'MemToReg', y: 338, p: function () { return [[ex(338),338],[1383,338],[1383,487]]; }, desc: 'Escolhe o que vai ao banco: 0 = ULA, 1 = memória.' },
@@ -379,6 +384,146 @@
         };
         return m[id] || null;
       }
+    },
+    U: {
+      ext: true,
+      nota: 'no endereço 0x0008, com o imediato 0x12345 (20 bits). O lui copia o imediato deslocado; o auipc soma esse valor ao PC',
+      nome: 'Tipo U', ex: 'lui e auipc: constante de 20 bits',
+      sub: 'Instruções do tipo U carregam uma <strong>constante de 20 bits nos bits altos</strong> (bits 31 a 12). <code>lui</code> escreve a constante no registrador; <code>auipc</code> soma a constante ao PC. <strong>O datapath do livro não tem esses caminhos</strong>: o desenho ganha uma extensão (traço-ponto).',
+      variantes: [
+        { id: 'lui', asm: 'lui t2, 0x12345', auipc: false },
+        { id: 'auipc', asm: 'auipc t2, 0x12345', auipc: true }
+      ],
+      usados: function (V) {
+        var u = ['pc','soma4','imem','sep','ctrl','banco','imm','muxalu','ula','ctrlula','muxmem','muxpc',
+          'pc_imem','pc_soma','soma_muxpc','muxpc_pc','imem_sep','op','rd','imm_in','imm_mux','mux_ula','res_mux','mux_banco',
+          'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite','c_asrc','c_jump'];
+        return u.concat(V.auipc ? ['muxa', 'pc_muxa'] : []);
+      },
+      sinais: function (V) { return { c_branch: '0', c_memread: '0', c_memtoreg: '0', c_aluop: V.auipc ? '00' : '11', c_memwrite: '0', c_alusrc: '1', c_regwrite: '1', c_asrc: V.auipc ? '1' : 'X', c_jump: '0' }; },
+      estado: function (V) {
+        var PC = 8, w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w), imm20 = 0x12345, big = (imm20 << 12) >>> 0;
+        var r = V.auipc ? ((PC + big) >>> 0) : big;
+        return { pc: PC, pc4: PC + 4, w: w, d: d, imm20: imm20, big: big, r: r, V: V, campo: bin(imm20, 20) };
+      },
+      passos: function (s) {
+        var V = s.V, ops = bin(s.w & 127, 7), nome = V.auipc ? 'auipc' : 'lui';
+        var P = [
+          { t: 'Buscar a instrução', atual: ['pc', 'pc_imem', 'imem'],
+            txt: 'O PC guarda ' + hx(s.pc) + '. Esse endereço vai à memória de instruções, que devolve <code>' + hx(s.w, 8) + '</code> (' + esc(V.asm) + ').',
+            chips: [[448, 642, 'PC = ' + hx(s.pc)], [562, 654, 'sai ' + hx(s.w, 8)]], foco: 'imem' },
+          { t: 'Separar os campos', atual: ['sep', 'imem_sep', 'op', 'rd', 'imm_in'],
+            txt: 'Opcode <code>' + ops + '</code> (tipo U), rd = 7 (t2). Os 20 bits da esquerda (bits 31 a 12) são a constante: <code>' + s.campo + '</code> = ' + hx(s.imm20, 5) + '. Não há rs1, rs2 nem funct.',
+            chips: [[700, 376, ops], [712, 587, '7 (t2)'], [725, 708, 'imm = ' + hx(s.imm20, 5)]], foco: 'sep' },
+          { t: 'O controle decide', atual: ['ctrl', 'op', 'ctrlula', 'c_aluop', 'c_branch', 'c_memread', 'c_memtoreg', 'c_memwrite', 'c_alusrc', 'c_regwrite', 'c_asrc', 'c_jump'],
+            txt: V.auipc ? 'Para auipc: <strong>ASrc = 1</strong> (a ULA usa o PC), <strong>ALUSrc = 1</strong> (usa o imediato), ALUOp = 00 (soma), MemToReg = 0 e RegWrite = 1. ASrc é um sinal novo da extensão.' :
+              'Para lui: <strong>ALUSrc = 1</strong> (usa o imediato), RegWrite = 1 e MemToReg = 0. Também precisamos de ALUOp = 11, um código novo que manda a ULA <strong>copiar a entrada B</strong>.',
+            chips: [], foco: 'ctrl' },
+          { t: 'Gerar o imediato', atual: ['imm', 'imm_in'],
+            txt: 'Para o tipo U, o gerador coloca os 20 bits nos bits 31 a 12 e preenche os 12 bits de baixo com zeros: <code>' + hx(s.imm20, 5) + '</code> vira <strong><code>' + hx(s.big, 8) + '</code></strong>.',
+            chips: [[918, 752, hx(s.big, 8)]], foco: 'imm' }
+        ];
+        if (V.auipc) {
+          P.push({ t: 'Levar o PC à ULA (extensão)', atual: ['pc_muxa', 'muxa', 'c_asrc'],
+            txt: 'ASrc = 1: o MUX novo deixa o <strong>PC</strong> (' + hx(s.pc) + ') entrar na primeira entrada da ULA, no lugar do registrador rs1.',
+            chips: [[968, 440, 'PC = ' + hx(s.pc)]], foco: 'muxa' });
+        }
+        P.push({ t: V.auipc ? 'A ULA soma PC + imediato' : 'A ULA copia o imediato', atual: ['muxalu', 'imm_mux', 'mux_ula', 'ula', 'c_alusrc', 'c_aluop'],
+          txt: V.auipc ? 'ALUSrc = 1: o MUX escolhe o imediato. A ULA soma ' + hx(s.pc) + ' + ' + hx(s.big, 8) + ' = <strong>' + hx(s.r, 8) + '</strong>.' :
+            'ALUSrc = 1: o MUX escolhe o imediato. Com ALUOp = 11, a ULA <strong>copia a entrada B</strong>: o resultado é ' + hx(s.r, 8) + '. A entrada A não importa.',
+          chips: [[1075, 468, V.auipc ? 'ADD' : 'COPIA B'], [1140, 592, hx(s.r, 8)]], foco: 'ula' });
+        P.push({ t: 'Escolher o resultado', atual: ['res_mux', 'muxmem', 'c_memtoreg'],
+          txt: 'MemToReg = 0: o MUX escolhe o resultado da ULA. A memória de dados não é usada.',
+          chips: [[1245, 452, hx(s.r, 8)]], foco: 'muxmem' });
+        P.push({ t: 'Escrever e avançar o PC', atual: ['mux_banco', 'banco', 'c_regwrite', 'soma4', 'pc_soma', 'soma_muxpc', 'muxpc', 'muxpc_pc', 'pc'],
+          txt: 'RegWrite = 1: o banco guarda <strong>' + hx(s.r, 8) + '</strong> em t2. No mesmo ciclo, PC + 4 = ' + hx(s.pc4) + ' vira o novo PC.',
+          chips: [[900, 782, hx(s.r, 8) + ' → t2'], [448, 642, 'PC = ' + hx(s.pc4)]], foco: 'banco' });
+        return P;
+      },
+      valor: function (id, s, passo) {
+        var V = s.V, ult = s.V.auipc ? 7 : 6;
+        var m = {
+          pc: passo >= ult ? 'Depois do ciclo: ' + hx(s.pc4) + ' (antes: ' + hx(s.pc) + ')' : 'Valor: ' + hx(s.pc) + ' (' + s.pc + ' em decimal)',
+          pc_imem: 'Valor: ' + hx(s.pc), imem: 'Instrução lida: ' + hx(s.w, 8) + ' = ' + esc(V.asm),
+          imem_sep: 'Valor: ' + hx(s.w, 8) + ' = ' + (s.w >>> 0) + ' em decimal. Bits: ' + bin(s.w, 32).replace(/(.{4})(?=.)/g, '$1 '),
+          op: 'Valor: ' + bin(s.w & 127, 7) + ' (opcode de ' + (V.auipc ? 'auipc' : 'lui') + ')', rd: 'Valor: 7 (registrador x7 = t2)',
+          imm_in: 'Bits 31 a 12 = ' + s.campo + ' = ' + hx(s.imm20, 5),
+          imm: 'Constante ' + hx(s.imm20, 5) + ' nos bits 31 a 12, zeros embaixo: ' + hx(s.big, 8) + ' (' + s.big + ')',
+          imm_mux: 'Valor: ' + hx(s.big, 8), mux_ula: 'Valor: ' + hx(s.big, 8) + ' (veio do imediato, ALUSrc = 1)',
+          muxa: V.auipc ? 'ASrc = 1 → passa o PC: ' + hx(s.pc) : 'ASrc não é usado no lui.', pc_muxa: 'Valor: ' + hx(s.pc),
+          ula: V.auipc ? 'Operação ADD: ' + hx(s.pc) + ' + ' + hx(s.big, 8) + ' = ' + hx(s.r, 8) : 'Operação COPIA B: resultado = ' + hx(s.big, 8) + ' (a entrada A é ignorada).',
+          res_mux: 'Valor: ' + hx(s.r, 8), mux_banco: 'Valor: ' + hx(s.r, 8) + ', será escrito em t2 (x7)', muxmem: 'MemToReg = 0 → passa o resultado da ULA: ' + hx(s.r, 8),
+          banco: passo >= ult ? 'Escreve t2 = ' + hx(s.r, 8) + ' (' + s.r + ').' : 'Neste tipo, o banco só recebe uma escrita no fim.',
+          soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), soma_muxpc: 'Valor: ' + hx(s.pc4), muxpc: 'Seleção = 0: passa PC + 4 = ' + hx(s.pc4), muxpc_pc: 'Valor: ' + hx(s.pc4),
+          ctrlula: V.auipc ? 'ALUOp = 00 → ADD' : 'ALUOp = 11 (código novo) → a ULA copia B',
+          ctrl: 'Opcode ' + bin(s.w & 127, 7) + ': ALUSrc = 1, RegWrite = 1' + (V.auipc ? ', ASrc = 1' : ', ALUOp = 11') + '.'
+        };
+        return m[id] || null;
+      }
+    },
+    J: {
+      ext: true,
+      nota: 'no endereço 0x0008, com deslocamento de 16 bytes e rd = ra (x1)',
+      nome: 'Tipo J', ex: 'jal: salto com retorno',
+      sub: 'O <code>jal</code> é do tipo J: <strong>salta incondicionalmente</strong> e guarda em rd o endereço da próxima instrução (PC + 4), para poder voltar depois. <strong>O datapath do livro não tem esse caminho</strong>: o desenho ganha uma extensão (traço-ponto).',
+      variantes: [ { id: 'jal', asm: 'jal ra, 16' } ],
+      usados: function () {
+        return ['pc','soma4','imem','sep','ctrl','banco','imm','desloca','somab','muxmem','muxpc',
+          'pc_imem','pc_soma','pc_somab','muxpc_pc','imem_sep','op','rd','imm_in','imm_desl','desl_somab','somab_muxpc','and_muxpc','mux_banco','pc4_muxmem','c_jump',
+          'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite','c_asrc'];
+      },
+      sinais: function () { return { c_branch: '0', c_memread: '0', c_memtoreg: '2', c_aluop: 'XX', c_memwrite: '0', c_alusrc: 'X', c_regwrite: '1', c_asrc: 'X', c_jump: '1' }; },
+      estado: function (V) {
+        var PC = 8, OFF = 16, w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w);
+        return { pc: PC, pc4: PC + 4, w: w, d: d, off: OFF, meio: OFF / 2, alvo: PC + OFF, campo: bin((w >>> 12) & 0xFFFFF, 20), V: V };
+      },
+      passos: function (s) {
+        var V = s.V, ops = bin(s.w & 127, 7);
+        return [
+          { t: 'Buscar a instrução', atual: ['pc', 'pc_imem', 'imem'],
+            txt: 'O PC guarda ' + hx(s.pc) + '. Esse endereço vai à memória de instruções, que devolve <code>' + hx(s.w, 8) + '</code> (' + esc(V.asm) + ').',
+            chips: [[448, 642, 'PC = ' + hx(s.pc)], [562, 654, 'sai ' + hx(s.w, 8)]], foco: 'imem' },
+          { t: 'Separar os campos', atual: ['sep', 'imem_sep', 'op', 'rd', 'imm_in'],
+            txt: 'Opcode <code>' + ops + '</code> (tipo J), rd = 1 (ra). Os 20 bits da esquerda guardam a distância (' + s.off + ' bytes) <strong>embaralhada</strong> (bits 20, 10:1, 11 e 19:12): <code>' + s.campo + '</code>. O bit 0 não é guardado: o valor guardado é ' + s.meio + '.',
+            chips: [[700, 376, ops], [712, 587, '1 (ra)'], [725, 708, 'dist. = ' + s.off]], foco: 'sep' },
+          { t: 'O controle decide', atual: ['ctrl', 'op', 'c_branch', 'c_memread', 'c_memtoreg', 'c_aluop', 'c_memwrite', 'c_alusrc', 'c_regwrite', 'c_asrc', 'c_jump'],
+            txt: 'Para jal: <strong>Jump = 1</strong> (sinal novo: salta sempre), <strong>RegWrite = 1</strong> e <strong>MemToReg = 2</strong> (terceira entrada do MUX, nova: PC + 4). A ULA não é usada: ALUOp e ALUSrc = X (tanto faz).',
+            chips: [], foco: 'ctrl' },
+          { t: 'Calcular o destino do salto', atual: ['imm', 'imm_in', 'imm_desl', 'desloca', 'desl_somab', 'pc_somab', 'somab', 'somab_muxpc'],
+            txt: 'O gerador monta o valor guardado (' + s.meio + '), o <strong>Desloca ←1</strong> multiplica por 2 (' + s.off + ') e o somador do desvio calcula PC + ' + s.off + ' = <strong>' + hx(s.alvo) + '</strong>. Este é o mesmo caminho do beq.',
+            chips: [[918, 752, String(s.meio)], [975, 276, '× 2 = ' + s.off], [1096, 296, hx(s.alvo)]], foco: 'somab' },
+          { t: 'Calcular o endereço de retorno', atual: ['soma4', 'pc_soma'],
+            txt: 'O somador PC + 4 calcula <strong>' + hx(s.pc4) + '</strong>: é o endereço da instrução depois do jal. Ele será guardado em ra, para o programa poder voltar.',
+            chips: [[536, 165, hx(s.pc4)]], foco: 'soma4' },
+          { t: 'Forçar o salto (Jump)', atual: ['c_jump', 'and_muxpc', 'muxpc'],
+            txt: 'Jump = 1 chega à seleção do MUX do PC sem depender da ULA (a porta E não é usada). Com seleção 1, o MUX do PC escolhe o <strong>destino</strong> ' + hx(s.alvo) + '.',
+            chips: [[1200, 258, 'seleção = 1']], foco: 'muxpc' },
+          { t: 'Guardar PC + 4 em ra', atual: ['pc4_muxmem', 'muxmem', 'c_memtoreg', 'mux_banco', 'banco', 'c_regwrite'],
+            txt: 'MemToReg = 2: o MUX escolhe <strong>PC + 4</strong> (' + hx(s.pc4) + ') e RegWrite = 1 o guarda em <strong>ra</strong> (x1).',
+            chips: [[1408, 380, hx(s.pc4)], [900, 782, hx(s.pc4) + ' → ra']], foco: 'banco' },
+          { t: 'O PC recebe o destino', atual: ['muxpc', 'somab_muxpc', 'muxpc_pc', 'pc'],
+            txt: 'No fim do ciclo o PC passa a valer <strong>' + hx(s.alvo) + '</strong>. Mais tarde, <code>jalr x0, 0(ra)</code> (ou <code>ret</code>) volta para ' + hx(s.pc4) + '.',
+            chips: [[448, 642, 'PC = ' + hx(s.alvo)]], foco: 'pc' }
+        ];
+      },
+      valor: function (id, s, passo) {
+        var V = s.V;
+        var m = {
+          pc: passo >= 7 ? 'Depois do ciclo: ' + hx(s.alvo) + ' (antes: ' + hx(s.pc) + ')' : 'Valor: ' + hx(s.pc) + ' (' + s.pc + ' em decimal)',
+          pc_imem: 'Valor: ' + hx(s.pc), pc_somab: 'Valor: ' + hx(s.pc), imem: 'Instrução lida: ' + hx(s.w, 8) + ' = ' + esc(V.asm),
+          imem_sep: 'Valor: ' + hx(s.w, 8) + ' = ' + (s.w >>> 0) + ' em decimal. Bits: ' + bin(s.w, 32).replace(/(.{4})(?=.)/g, '$1 '),
+          op: 'Valor: ' + bin(s.w & 127, 7) + ' (opcode do jal)', rd: 'Valor: 1 (registrador x1 = ra)',
+          imm_in: 'Bits 31 a 12 = ' + s.campo + ' (distância ' + s.off + ', guardada como ' + s.meio + ')',
+          imm: 'Valor guardado: ' + s.meio + '. Multiplicado por 2 dá ' + s.off + '.', imm_desl: 'Valor: ' + s.meio, desloca: s.meio + ' × 2 = ' + s.off, desl_somab: 'Valor: ' + s.off + ' bytes',
+          somab: 'PC + deslocamento = ' + hx(s.pc) + ' + ' + s.off + ' = ' + hx(s.alvo), somab_muxpc: 'Destino do salto: ' + hx(s.alvo),
+          soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), pc_soma: 'Valor: ' + hx(s.pc),
+          and_muxpc: 'Seleção do MUX do PC = 1 (vinda do sinal Jump)', muxpc: 'Seleção = 1 → passa o destino ' + hx(s.alvo), muxpc_pc: 'Valor: ' + hx(s.alvo),
+          pc4_muxmem: 'Valor: ' + hx(s.pc4) + ' (PC + 4)', muxmem: 'MemToReg = 2 → passa PC + 4: ' + hx(s.pc4), mux_banco: 'Valor: ' + hx(s.pc4) + ', será escrito em ra (x1)',
+          banco: passo >= 6 ? 'Escreve ra = ' + hx(s.pc4) + ' (' + s.pc4 + ').' : 'Neste tipo, o banco só recebe uma escrita no fim.',
+          ctrl: 'Opcode ' + bin(s.w & 127, 7) + ' (jal): Jump = 1, RegWrite = 1, MemToReg = 2.'
+        };
+        return m[id] || null;
+      }
     }
   };
 
@@ -395,6 +540,7 @@
   function desenharBlocos(svg, G) {
     function blk(id, shapes, labels) {
       var g = el('g', { 'class': 'blk', 'data-id': id, tabindex: 0, role: 'img', 'aria-label': B[id].nome });
+      if (B[id].ext) g.setAttribute('data-ext', '1');
       shapes.forEach(function (s) { s.setAttribute('class', 'forma'); g.appendChild(s); });
       labels.forEach(function (l) { g.appendChild(l); });
       G.appendChild(g);
@@ -421,16 +567,19 @@
     blk('somab', [el('path', { d: 'M1060,172 L1116,202 L1116,242 L1060,272 L1078,222 Z' })], [tx(1096, 227, '+', 'tb')]);
     blk('desloca', [el('ellipse', { cx: 975, cy: 247, rx: 42, ry: 18 })], [tx(975, 252, 'Desloca ←1', 'ts')]);
     blk('andg', [el('path', { d: 'M1180,267 L1200,267 A20,20 0 0 1 1200,307 L1180,307 Z' })], [tx(1194, 292, 'E', 'ts')]);
+    blk('muxa', [el('rect', { x: 955, y: 459, width: 22, height: 56, rx: 11 })], [tx(966, 478, '0', 'ts'), tx(966, 508, '1', 'ts')]);
+    var tx2 = tx(1383, 594, '2', 'ts'); tx2.setAttribute('data-ext', '1'); G.appendChild(tx2);
     blk('muxpc', [el('rect', { x: 1250, y: 152, width: 26, height: 90, rx: 13 })], [tx(1263, 181, '0', 'ts'), tx(1263, 226, '1', 'ts')]);
   }
   function desenharFios(svg, G) {
     Object.keys(W).forEach(function (id) {
       var w = W[id];
       var g = el('g', { 'class': 'fio' + (w.c ? ' c' : ''), 'data-id': id, tabindex: 0, role: 'img', 'aria-label': w.c ? 'Sinal ' + w.sinal : w.nome });
+      if (w.ext) g.setAttribute('data-ext', '1');
       g.appendChild(el('polyline', { points: pts(w.p), 'class': 'area', fill: 'none' }));
       g.appendChild(el('polyline', { points: pts(w.p), 'class': 'vis', fill: 'none' }));
       G.appendChild(g);
-      if (w.c) { var t = tx(w.p[0][0] + 12, w.y - 4, w.sinal, 'tc', 'start'); t.setAttribute('data-sinal', id); G.appendChild(t); }
+      if (w.c) { var lp = w.lab || [w.p[0][0] + 12, w.y - 4]; var t = tx(lp[0], lp[1], w.sinal, 'tc', 'start'); t.setAttribute('data-sinal', id); if (w.ext) t.setAttribute('data-ext', '1'); G.appendChild(t); }
     });
   }
 
@@ -454,9 +603,11 @@
     /* rótulos dos sinais de controle com o valor */
     document.querySelectorAll('#svg [data-sinal]').forEach(function (t) {
       var id = t.getAttribute('data-sinal');
-      t.textContent = W[id].sinal + (passo >= 2 ? ' = ' + cur.sinais[id] : '');
+      t.textContent = W[id].sinal + (passo >= 2 && cur.sinais[id] !== undefined ? ' = ' + cur.sinais[id] : '');
     });
     $('svg').classList.toggle('esconde-bits', passo === 1);
+    $('svg').classList.toggle('com-ext', !!T.ext);
+    var le = $('lg-ext'); if (le) le.hidden = !T.ext;
     /* chips de valores */
     var CH = $('chips'); CH.innerHTML = '';
     P.chips.forEach(function (c) {
@@ -499,13 +650,13 @@
 
   function montar(cfg) {
     var svg = $('svg');
-    svg.setAttribute('viewBox', '400 120 1040 725');
+    svg.setAttribute('viewBox', '400 115 1070 750');
     var defs = el('g', { id: 'camada' });
     var Gf = el('g', { id: 'fios' }), Gb = el('g', { id: 'blocos' }), Gc = el('g', { id: 'chips' });
     desenharFios(svg, Gf); desenharBlocos(svg, Gb);
     svg.appendChild(Gf); svg.appendChild(Gb); svg.appendChild(Gc);
     /* pontos de junção */
-    [[480, 547], [480, 197], [950, 562]].forEach(function (p) { Gf.appendChild(el('circle', { cx: p[0], cy: p[1], r: 4, 'class': 'junta' })); });
+    [[480, 547], [480, 197], [950, 562], [575, 165], [1263, 262]].forEach(function (p) { Gf.appendChild(el('circle', { cx: p[0], cy: p[1], r: 4, 'class': 'junta' })); });
     svg.addEventListener('mouseover', function (e) { var g = e.target.closest && e.target.closest('[data-id]'); if (g) inspetor(g.getAttribute('data-id')); });
     svg.addEventListener('focusin', function (e) { var g = e.target.closest && e.target.closest('[data-id]'); if (g) inspetor(g.getAttribute('data-id')); });
     svg.addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('[data-id]'); if (g) inspetor(g.getAttribute('data-id')); });
