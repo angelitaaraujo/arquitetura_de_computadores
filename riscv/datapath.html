@@ -100,7 +100,7 @@
 
     <details class="theory-details">
       <summary class="theory-summary">
-        <span>📖 Teoria em resumo (datapath, tipos R e I)</span>
+        <span>📖 Teoria em resumo (datapath, tipos R, I e S)</span>
         <span class="seta" aria-hidden="true">▼</span>
       </summary>
       <div class="theory-grid">
@@ -109,6 +109,8 @@
         <div class="theory-card"><strong>Tipo R</strong> Dois registradores de entrada (rs1, rs2) e um de saída (rd). Exemplos: <code>add, sub, and, or</code>.</div>
         <div class="theory-card"><strong>funct3 e funct7</strong> Escolhem a operação dentro do tipo R. Só o funct7 diferencia add (0000000) de sub (0100000).</div>
         <div class="theory-card"><strong>Tipo I</strong> Um registrador (rs1), um imediato de 12 bits e um destino (rd). Exemplos: <code>addi</code> e os loads (<code>lw</code>). Com ALUSrc = 1, a ULA usa o imediato no lugar do segundo registrador.</div>
+        <div class="theory-card"><strong>Tipo S</strong> Dois registradores (rs1 = base, rs2 = dado) e um imediato de 12 bits <em>dividido em dois pedaços</em>: bits 31 a 25 e 11 a 7. Não tem rd. Exemplo: <code>sw</code>.</div>
+        <div class="theory-card"><strong>sw</strong> A ULA soma a base com o imediato e dá o endereço. A memória de dados guarda o valor de rs2 nesse endereço (MemWrite = 1). Nenhum registrador é escrito (RegWrite = 0).</div>
         <div class="theory-card"><strong>Extensão de sinal</strong> O imediato de 12 bits vira 32 bits copiando o bit de sinal. Assim, −3 continua valendo −3.</div>
         <div class="theory-card"><strong>lw</strong> A ULA soma o registrador base com o imediato e o resultado é o <em>endereço</em>. A memória de dados devolve o dado, e MemToReg = 1 leva esse dado ao banco.</div>
         <div class="theory-card"><strong>Sinais no tipo R</strong> RegWrite = 1, ALUSrc = 0, MemToReg = 0 e ALUOp = 10. A memória de dados e o desvio não participam.</div>
@@ -122,7 +124,7 @@
     <div class="cenarios" role="radiogroup" aria-label="Escolha a instrução">
       <span class="lab">Instrução:</span>
       <span id="variantes" style="display:contents"></span>
-      <span class="ac-dica" style="margin:0">no endereço 0x0008, com t0 = 12 (no lw, t0 = 0x1000 e a memória guarda 42 em 0x1004)</span>
+      <span class="ac-dica" style="margin:0" id="nota-tipo"></span>
     </div>
 
     <section class="ac-card" aria-label="Circuito">
@@ -165,6 +167,6 @@
 
   <script src="../js/rv32i.js"></script>
   <script src="../js/datapath.js"></script>
-  <script>Datapath.montar({ tipos: ['R', 'I'] });</script>
+  <script>Datapath.montar({ tipos: ['R', 'I', 'S'] });</script>
 </body>
 </html>

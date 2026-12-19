@@ -72,6 +72,7 @@
   /* ---------------- Tipos de instrução ---------------- */
   var TIPOS = {
     R: {
+      nota: 'no endereço 0x0008, com t0 = 12 e t1 = 10',
       nome: 'Tipo R', ex: 'add, sub, and, or: operam com dois registradores',
       sub: 'Veja o caminho de uma instrução <code>add</code> (ou sub, and, or) dentro do processador, um passo de cada vez. O desenho segue a figura do livro e os nomes dos blocos do VIDE. Instruções do tipo R usam <strong>dois registradores</strong>.',
       variantes: [
@@ -142,6 +143,7 @@
       }
     },
     I: {
+      nota: 'no endereço 0x0008; no addi, t0 = 12; no lw, t0 = 0x1000 e a memória guarda 42 em 0x1004',
       nome: 'Tipo I', ex: 'addi e lw: um registrador e um número de 12 bits',
       sub: 'Instruções do tipo I usam <strong>um registrador e um número (imediato) de 12 bits</strong>. Veja <code>addi</code> (soma com um número) e <code>lw</code> (lê da memória).',
       variantes: [
@@ -226,6 +228,78 @@
           soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), soma_muxpc: 'Valor: ' + hx(s.pc4), muxpc: 'Seleção = 0 (sem desvio): passa PC + 4 = ' + hx(s.pc4), muxpc_pc: 'Valor: ' + hx(s.pc4),
           ctrlula: 'ALUOp = ' + (V.lw ? '00' : '10') + ' → operação ADD',
           ctrl: 'Opcode ' + bin(s.w & 127, 7) + ': ALUSrc = 1, RegWrite = 1' + (V.lw ? ', MemRead = 1, MemToReg = 1' : '') + '.'
+        };
+        return m[id] || null;
+      }
+    },
+    S: {
+      nota: 'no endereço 0x0008, com t2 = 30 (o valor a guardar); t0 é a base do endereço (0x1000 no primeiro, 0x1008 no segundo)',
+      nome: 'Tipo S', ex: 'sw: guarda um registrador na memória',
+      sub: 'Instruções do tipo S <strong>guardam um registrador na memória</strong>. O número (imediato) de 12 bits vem <strong>dividido em dois pedaços</strong> dentro da instrução. Veja o <code>sw</code>.',
+      variantes: [
+        { id: 'sw', asm: 'sw t2, 4(t0)', imm: 4, base: 4096 },
+        { id: 'swn', asm: 'sw t2, -4(t0)', imm: -4, base: 4104 }
+      ],
+      usados: function () {
+        return ['pc','soma4','imem','sep','ctrl','banco','imm','muxalu','ula','ctrlula','dmem','muxpc',
+          'pc_imem','pc_soma','soma_muxpc','muxpc_pc','imem_sep','op','rs1','rs2','imm_in','funct','lido1','lido2','lido2_dmem','imm_mux','mux_ula','res_dmem',
+          'c_branch','c_memread','c_memtoreg','c_aluop','c_memwrite','c_alusrc','c_regwrite'];
+      },
+      sinais: function () { return { c_branch: '0', c_memread: '0', c_memtoreg: 'X', c_aluop: '00', c_memwrite: '1', c_alusrc: '1', c_regwrite: '0' }; },
+      estado: function (V) {
+        var PC = 8, w = RV32I.lerEntrada(V.asm), d = RV32I.decodificar(w);
+        var i12 = bin(V.imm & 0xFFF, 12);
+        return { pc: PC, pc4: PC + 4, w: w, d: d, a: V.base, b: 30, imm: V.imm, imm12: i12, hi: i12.slice(0, 7), lo: i12.slice(7), imm32: V.imm >>> 0,
+          r: (V.base + V.imm) | 0, V: V, f3: (w >>> 12) & 7 };
+      },
+      passos: function (s) {
+        var V = s.V, ops = bin(s.w & 127, 7);
+        return [
+          { t: 'Buscar a instrução', atual: ['pc', 'pc_imem', 'imem'],
+            txt: 'O PC guarda ' + hx(s.pc) + '. Esse endereço vai à memória de instruções, que devolve <code>' + hx(s.w, 8) + '</code> (' + esc(V.asm) + ').',
+            chips: [[448, 642, 'PC = ' + hx(s.pc)], [562, 654, 'sai ' + hx(s.w, 8)]], foco: 'imem' },
+          { t: 'Separar os campos', atual: ['sep', 'imem_sep', 'op', 'rs1', 'rs2', 'imm_in', 'funct'],
+            txt: 'Opcode <code>' + ops + '</code> (tipo S), rs1 = 5 (t0, a base do endereço), rs2 = 7 (t2, o valor a guardar). O imediato ' + s.imm + ' está <strong>dividido</strong>: bits 31 a 25 = <code>' + s.hi + '</code> e bits 11 a 7 = <code>' + s.lo + '</code>. Não existe rd: o sw não escreve em registrador.',
+            chips: [[700, 376, ops], [712, 507, '5 (t0)'], [712, 547, '7 (t2)'], [725, 708, 'imm = ' + s.imm], [880, 812, 'funct3=' + bin(s.f3, 3)]], foco: 'sep' },
+          { t: 'O controle decide', atual: ['ctrl', 'op', 'ctrlula', 'funct', 'c_aluop', 'c_branch', 'c_memread', 'c_memtoreg', 'c_memwrite', 'c_alusrc', 'c_regwrite'],
+            txt: 'Para sw: <strong>MemWrite = 1</strong> (vai escrever na memória), <strong>ALUSrc = 1</strong> (usa o imediato) e <strong>RegWrite = 0</strong> (o banco não é escrito). MemToReg = X: tanto faz, ninguém usa. ALUOp = 00: a ULA só soma, para calcular o endereço.',
+            chips: [], foco: 'ctrl' },
+          { t: 'Ler os registradores e gerar o imediato', atual: ['banco', 'rs1', 'rs2', 'lido1', 'lido2', 'imm', 'imm_in'],
+            txt: 'O banco lê t0 = <strong>' + hx(s.a) + '</strong> (' + s.a + ') e t2 = <strong>' + s.b + '</strong>. O gerador junta os dois pedaços (<code>' + s.hi + '</code> + <code>' + s.lo + '</code> = <code>' + s.imm12 + '</code> = ' + s.imm + ') e estende o sinal para 32 bits: <code>' + hx(s.imm32, 8) + '</code>.',
+            chips: [[968, 472, hx(s.a)], [935, 582, String(s.b)], [918, 752, hx(s.imm32, 8)]], foco: 'imm' },
+          { t: 'A ULA calcula o endereço', atual: ['muxalu', 'imm_mux', 'mux_ula', 'lido1', 'ula', 'c_alusrc'],
+            txt: 'ALUSrc = 1: o MUX deixa passar o <strong>imediato</strong>. A ULA soma ' + hx(s.a) + (s.imm < 0 ? ' + (' + s.imm + ')' : ' + ' + s.imm) + ' = <strong>' + hx(s.r) + '</strong>: é o endereço onde o dado será guardado.',
+            chips: [[1075, 468, 'ADD: ' + hx(s.a) + (s.imm < 0 ? ' − ' + (-s.imm) : ' + ' + s.imm)], [1135, 592, '= ' + hx(s.r)]], foco: 'ula' },
+          { t: 'Escrever na memória de dados', atual: ['res_dmem', 'lido2', 'lido2_dmem', 'dmem', 'c_memwrite'],
+            txt: 'MemWrite = 1. A memória de dados recebe o endereço ' + hx(s.r) + ' (da ULA) e o dado <strong>' + s.b + '</strong> (de t2, pelo fio de baixo) e guarda: agora a posição ' + hx(s.r) + ' vale ' + s.b + '. O MUX MemToReg e o banco não participam.',
+            chips: [[1180, 508, hx(s.r)], [1060, 636, String(s.b)], [1255, 654, 'mem[' + hx(s.r) + '] = ' + s.b]], foco: 'dmem' },
+          { t: 'Avançar o PC', atual: ['soma4', 'pc_soma', 'soma_muxpc', 'muxpc', 'muxpc_pc', 'pc', 'c_regwrite'],
+            txt: 'RegWrite = 0: nenhum registrador muda. Só o PC avança: PC + 4 = ' + hx(s.pc4) + ' vira o novo PC.',
+            chips: [[448, 642, 'PC = ' + hx(s.pc4)]], foco: 'pc' }
+        ];
+      },
+      valor: function (id, s, passo) {
+        var V = s.V;
+        var m = {
+          pc: passo >= 6 ? 'Depois do ciclo: ' + hx(s.pc4) + ' (antes: ' + hx(s.pc) + ')' : 'Valor: ' + hx(s.pc) + ' (' + s.pc + ' em decimal)',
+          pc_imem: 'Valor: ' + hx(s.pc) + ' (' + s.pc + ')',
+          imem: 'Instrução lida: ' + hx(s.w, 8) + ' = ' + esc(V.asm),
+          imem_sep: 'Valor: ' + hx(s.w, 8) + ' = ' + (s.w >>> 0) + ' em decimal. Bits: ' + bin(s.w, 32).replace(/(.{4})(?=.)/g, '$1 '),
+          op: 'Valor: ' + bin(s.w & 127, 7) + ' = ' + (s.w & 127) + ' (opcode de store)',
+          rs1: 'Valor: 5 (registrador x5 = t0, a base)', rs2: 'Valor: 7 (registrador x7 = t2, o dado a guardar)',
+          imm_in: 'imm[11:5] = ' + s.hi + ' (bits 31 a 25) e imm[4:0] = ' + s.lo + ' (bits 11 a 7). Juntos: ' + s.imm12 + ' = ' + s.imm,
+          funct: 'funct3 = ' + bin(s.f3, 3) + ' (' + s.f3 + '): sw guarda uma palavra de 32 bits',
+          imm: 'Pedaços ' + s.hi + ' + ' + s.lo + ' → ' + s.imm12 + ' = ' + s.imm + ' → 32 bits: ' + hx(s.imm32, 8),
+          imm_mux: 'Valor: ' + s.imm + ' (' + hx(s.imm32, 8) + ')', lido1: 'Valor: ' + hx(s.a) + ' = ' + s.a, lido2: 'Valor: ' + s.b + ' (' + hx(s.b, 8) + '), o dado que será guardado',
+          lido2_dmem: 'Valor: ' + s.b + ', entra em "Dado escrita" da memória',
+          mux_ula: 'Valor: ' + s.imm + ' (veio do imediato, ALUSrc = 1)',
+          ula: 'Operação ADD: ' + s.a + (s.imm < 0 ? ' + (' + s.imm + ')' : ' + ' + s.imm) + ' = ' + s.r + ' = ' + hx(s.r) + '. É o endereço.',
+          res_dmem: 'Endereço: ' + hx(s.r) + ' (' + s.r + ')',
+          dmem: 'MemWrite = 1: guarda ' + s.b + ' no endereço ' + hx(s.r) + '.',
+          banco: passo >= 3 ? 'Leu t0 = ' + s.a + ' e t2 = ' + s.b + '. Não escreve nada (RegWrite = 0).' : 'Neste exemplo t0 = ' + hx(s.a) + ' e t2 = 30.',
+          soma4: 'PC + 4 = ' + hx(s.pc) + ' + 4 = ' + hx(s.pc4), soma_muxpc: 'Valor: ' + hx(s.pc4), muxpc: 'Seleção = 0 (sem desvio): passa PC + 4 = ' + hx(s.pc4), muxpc_pc: 'Valor: ' + hx(s.pc4),
+          ctrlula: 'ALUOp = 00 → operação ADD',
+          ctrl: 'Opcode ' + bin(s.w & 127, 7) + ' (store): MemWrite = 1, ALUSrc = 1, RegWrite = 0, MemToReg = X.'
         };
         return m[id] || null;
       }
@@ -342,6 +416,7 @@
     estado = T.estado(V); passos = T.passos(estado); passo = 0;
     var tt = $('titulo-tipo'); if (tt) tt.textContent = 'Datapath: ' + T.nome.replace('Tipo', 'tipo');
     var ln = $('lg-nu'); if (ln) ln.textContent = 'não usado no ' + T.nome.replace('Tipo', 'tipo') + ' (pontilhado)';
+    var nt = $('nota-tipo'); if (nt) nt.textContent = T.nota || '';
     var sb = $('sub-tipo'); if (sb) sb.innerHTML = T.sub || '';
     aplicar();
   }
