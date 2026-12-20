@@ -39,3 +39,7 @@ Todo caminho é relativo.
 
 - ISA da disciplina: RISC-V RV32I. Conferir fatos e codificações antes de publicar.
 - Não publicar material de avaliação nem gabaritos neste repositório (ele é público).
+
+## Navegação comum (js/tema.js)
+- `tema.js` injeta em toda página: "← Voltar" (history.back; sem histórico segue o link da pasta) e "🏠 Início" (index da disciplina). Nos index.html (`.site-header`) também injeta o zoom − 🔍 +. O cabeçalho acompanha o zoom só 25% da variação.
+- Páginas novas: manter `.futuristic-header` com `.control-group` e um primeiro `a.btn-icon` "← Voltar" apontando para o índice da pasta.

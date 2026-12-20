@@ -16,6 +16,14 @@
 
   window.AC = window.AC || {};
 
+  /* Raiz do site (onde fica o index de Arquitetura), deduzida do caminho deste script. */
+  var RAIZ = (function () {
+    var sc = document.currentScript;
+    var src = sc ? sc.src : '';
+    var i = src.lastIndexOf('js/tema.js');
+    return i >= 0 ? src.slice(0, i) : '';
+  })();
+
   /* ---------- Tema ---------- */
   function temaPreferido() {
     var t = ler(KEY_TEMA);
@@ -59,6 +67,9 @@
     var z = ZOOMS[nivelZoom];
     var alvo = document.querySelector('main');
     if (alvo) alvo.style.zoom = z === 100 ? '' : String(z / 100);
+    /* O cabeçalho acompanha o zoom só um pouquinho (25% da variação), para não encolher nem crescer demais. */
+    var cab = document.querySelector('.futuristic-header, .site-header');
+    if (cab) cab.style.zoom = z === 100 ? '' : String(Math.round((1 + (z / 100 - 1) * 0.25) * 1000) / 1000);
     var r = $('zoom-reset'), m = $('zoom-menos'), p = $('zoom-mais');
     if (r) {
       r.textContent = '🔍 ' + z + '%';
@@ -113,6 +124,65 @@
     gravar(KEY_SOM, lig ? '1' : '0');
   }
 
+
+  /* ---------- Navegação comum: Voltar (página anterior), Início e zoom ---------- */
+  function veioDoSite() {
+    try { return !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; }
+    catch (e) { return false; }
+  }
+  function voltar(e, fallback) {
+    if (veioDoSite()) { e.preventDefault(); history.back(); }
+    else if (fallback) { /* segue o link do botão (índice da pasta) */ }
+  }
+  function criarNavegacao() {
+    var inicio = RAIZ + 'index.html';
+    var ehInicio = location.pathname.replace(/\/index\.html$/, '/') === (RAIZ ? new URL(RAIZ).pathname : '/');
+    var fut = document.querySelector('.futuristic-header .control-group');
+    if (fut) {
+      var vb = fut.querySelector('a.btn-icon');
+      if (vb) {
+        vb.setAttribute('data-ac-voltar', '');
+        vb.setAttribute('title', 'Voltar para a página anterior');
+        vb.addEventListener('click', function (e) { voltar(e, true); });
+        var ini = document.createElement('a');
+        ini.className = 'btn-icon'; ini.href = inicio; ini.id = 'ac-inicio';
+        ini.setAttribute('aria-label', 'Ir para o início de Arquitetura de Computadores');
+        ini.textContent = '🏠 Início';
+        vb.insertAdjacentElement('afterend', ini);
+      }
+      return;
+    }
+    var hi = document.querySelector('.site-header .header-inner');
+    if (!hi) return;
+    var tb = $('theme-toggle');
+    var g = document.createElement('div');
+    g.className = 'ac-nav-site';
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Navegação e zoom');
+    var v = document.createElement('a');
+    v.className = 'theme-toggle-btn'; v.id = 'ac-voltar';
+    v.href = ehInicio ? '../' : (location.pathname.indexOf('/index.html') >= 0 || /\/$/.test(location.pathname) ? '../index.html' : inicio);
+    v.setAttribute('aria-label', 'Voltar para a página anterior');
+    v.textContent = '← Voltar';
+    v.addEventListener('click', function (e) { voltar(e, true); });
+    g.appendChild(v);
+    if (!ehInicio) {
+      var i2 = document.createElement('a');
+      i2.className = 'theme-toggle-btn'; i2.id = 'ac-inicio'; i2.href = inicio;
+      i2.setAttribute('aria-label', 'Ir para o início de Arquitetura de Computadores');
+      i2.textContent = '🏠 Início';
+      g.appendChild(i2);
+    }
+    var z = document.createElement('div');
+    z.className = 'zoom-group'; z.setAttribute('role', 'group'); z.setAttribute('aria-label', 'Zoom');
+    z.innerHTML = '<button type="button" id="zoom-menos" class="theme-toggle-btn" aria-label="Diminuir o zoom" title="Diminuir">−</button>' +
+      '<button type="button" id="zoom-reset" class="theme-toggle-btn">🔍 100%</button>' +
+      '<button type="button" id="zoom-mais" class="theme-toggle-btn" aria-label="Aumentar o zoom" title="Aumentar">+</button>';
+    g.appendChild(z);
+    if (tb && tb.parentNode === hi) { hi.insertBefore(g, tb); g.appendChild(tb); }
+    else hi.appendChild(g);
+  }
+
   /* ---------- Logotipo ---------- */
   window.handleLogoError = function (img) {
     img.style.display = 'none';
@@ -127,6 +197,7 @@
   aplicarMov(semMovimentoInicial());
 
   document.addEventListener('DOMContentLoaded', function () {
+    criarNavegacao();
     aplicarTema(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
     aplicarMov(root.classList.contains('sem-movimento'));
     aplicarZoom(nivelZoom);
