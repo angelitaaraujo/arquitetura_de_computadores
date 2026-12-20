@@ -128,6 +128,7 @@
       Como o compilador guarda variáveis na memória: endereços, tamanhos, alinhamento, endianness, ponteiros e vetores.
       Troque a arquitetura e veja o mesmo código ocupar a memória de jeitos diferentes.
     </p>
+    <p class="so-simples">🧠 Veja onde cada variável fica na memória. Avance uma etapa de cada vez.</p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -187,7 +188,7 @@
       <section class="ac-card" aria-label="Código e explicação">
         <pre class="codigo" id="codigo" aria-label="Código em C"></pre>
         <div class="ac-explica" id="explica" aria-live="polite" style="margin-top:0.9rem;min-height:0"></div>
-        <div class="togs">
+        <div class="togs" data-avancado>
           <button type="button" class="tog" id="tog-packed" aria-pressed="false">Sem alinhamento (packed)</button>
           <button type="button" class="tog" id="tog-endian" aria-pressed="false">Ver como big-endian</button>
         </div>

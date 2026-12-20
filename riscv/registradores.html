@@ -138,6 +138,7 @@
       Os 32 registradores inteiros do RV32I: o número de cada um, o nome usado no assembly, a função e quem precisa preservá-lo numa chamada de função.
       Clique num registrador para ver os detalhes.
     </p>
+    <p class="so-simples">🧰 O RISC-V tem 32 registradores. Clique em um para ver o nome e o que ele faz.</p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -488,6 +489,10 @@ soma:
       $('placar').textContent = 'Pergunta ' + (qi + 1) + ' de ' + ordem.length + ' · acertos: ' + acertos;
       $('q-txt').textContent = q[0];
       var ops = embaralhar(q[1].map(function (t, i) { return { t: t, certa: i === q[2] }; }));
+      if (document.documentElement.classList.contains('modo-simples')) {   /* Modo simples: só 2 opções (a certa e uma errada) */
+        var errada = ops.filter(function (o) { return !o.certa; })[0];
+        ops = ops.filter(function (o) { return o.certa || o === errada; });
+      }
       $('q-opcs').innerHTML = '';
       ops.forEach(function (o) {
         var b = document.createElement('button');

@@ -107,6 +107,7 @@
       Em qualquer base, cada dígito vale <strong>dígito × base<sup>posição</sup></strong>.
       Escolha a base, mude os dígitos de uma palavra de 32 bits e veja o valor se formar.
     </p>
+    <p class="so-simples">🔢 Cada posição tem um peso. O valor do número é a soma dos pesos. Clique num dígito para mudar.</p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -156,10 +157,10 @@
 
       <div class="ac-controles" style="margin-top:0.8rem">
         <button type="button" class="ac-btn" id="bt-zerar">↺ Zerar</button>
-        <button type="button" class="ac-btn" id="bt-sortear">🎲 Número aleatório</button>
+        <button type="button" class="ac-btn" id="bt-sortear" data-avancado>🎲 Número aleatório</button>
         <button type="button" class="ac-btn" id="bt-pesos" aria-pressed="false">Mostrar o valor dos pesos</button>
       </div>
-      <p class="ac-dica" style="margin-top:0.5rem">
+      <p class="ac-dica" data-essencial style="margin-top:0.5rem">
         Os números embaixo de cada dígito são a posição (contada da direita, a partir de 0) e o peso.
         Clique num dígito para aumentá-lo. Pelo teclado: <span class="ac-tecla">↑</span> <span class="ac-tecla">↓</span> mudam o dígito,
         <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> andam entre as posições, e dá para digitar o dígito direto (0–9, A–F).
@@ -183,7 +184,7 @@
       <h3 id="desafio-tit" style="color:var(--brand-green);margin-bottom:0.4rem">2. Desafio: monte o número</h3>
       <p class="instr">Use o painel de cima, na base escolhida, para montar o valor pedido. Pensem nos pesos: qual é o maior peso que cabe?</p>
       <div class="ajustes">
-        <label>Tamanho
+        <label data-avancado>Tamanho
           <select id="sel-tam">
             <option value="8">até 8 bits (0 a 255)</option>
             <option value="16">até 16 bits (0 a 65 535)</option>

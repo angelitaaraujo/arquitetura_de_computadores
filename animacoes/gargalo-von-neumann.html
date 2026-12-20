@@ -220,6 +220,7 @@
       Instruções e dados moram na mesma memória e passam pelo mesmo barramento, um item por vez.
       A CPU é rápida, mas passa boa parte do tempo esperando. Na cozinha: o cozinheiro é rápido, mas cada passo da receita e cada ingrediente vêm da despensa pelo mesmo corredor. Depois, veja como a bancada (cache) ajuda.
     </p>
+    <p class="so-simples">🍳 A CPU é rápida, mas espera a memória. Clique em “Executar” e veja os itens passando um por vez.</p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -277,7 +278,7 @@
 
     <div class="abas" role="tablist" aria-label="Partes da animação">
       <button type="button" class="aba" role="tab" id="aba-1" aria-controls="painel-1" aria-selected="true">1. O gargalo</button>
-      <button type="button" class="aba" role="tab" id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: bancada, câmara fria e fornecedor</button>
+      <button type="button" class="aba" role="tab" data-avancado id="aba-2" aria-controls="painel-2" aria-selected="false" tabindex="-1">2. Cache: bancada, câmara fria e fornecedor</button>
     </div>
 
     <!-- ===================== ABA 1 ===================== -->
@@ -288,7 +289,7 @@
           <button type="button" class="ac-btn" id="g-passo">Um ciclo <span aria-hidden="true">→</span></button>
           <button type="button" class="ac-btn" id="g-reset">↺ Recomeçar</button>
         </div>
-        <div class="ajustes">
+        <div class="ajustes" data-avancado>
           <label for="g-lat">Ciclos por acesso à memória
             <input type="range" id="g-lat" min="1" max="8" value="4" aria-describedby="g-lat-ajuda">
             <output id="g-lat-v" for="g-lat">4</output>
@@ -392,7 +393,7 @@
           <button type="button" class="ac-btn" id="c-passo">Um pedido <span aria-hidden="true">→</span></button>
           <button type="button" class="ac-btn" id="c-reset">↺ Recomeçar</button>
         </div>
-        <div class="ajustes">
+        <div class="ajustes" data-avancado>
           <label>Lugares na bancada
             <select id="c-tam">
               <option value="4">4</option>

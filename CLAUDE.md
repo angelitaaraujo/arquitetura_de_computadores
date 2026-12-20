@@ -27,7 +27,7 @@ Todo caminho é relativo.
 
 ## Regras de acessibilidade (turma com TEA, TDAH e AEE)
 
-- TODA página nova carrega no `<head>` `css/acessibilidade.css` e `<script src="…/js/acessibilidade.js" defer>`: eles põem o widget VLibras (Libras, gov.br), o link "Ir para o conteúdo" e o botão 🧩 Modo simples (classe `html.modo-simples`; marque com `data-avancado` o que deve sumir nele).
+- TODA página nova carrega no `<head>` `css/acessibilidade.css` e `<script src="…/js/acessibilidade.js" defer>`: eles põem o widget VLibras (Libras, gov.br), o link "Ir para o conteúdo" e o botão 🧩 Modo simples (classe `html.modo-simples`; marque com `data-avancado` o que deve sumir nele; escreva uma frase curta com ícone em `<p class="so-simples">` logo após o subtítulo, que só aparece nele; dica que precisa ficar: `data-essencial`).
 
 - Nada avança sozinho sem a pessoa pedir; sempre ter “um passo” e “recomeçar”.
 - Teclado: setas e Page Up/Down; foco visível; `aria-live` na explicação.

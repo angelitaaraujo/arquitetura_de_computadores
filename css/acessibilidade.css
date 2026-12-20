@@ -30,14 +30,23 @@ main p, main li { line-height: 1.6; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* Modo simples: o essencial, botões grandes, mais espaço */
+/* Modo simples: o essencial, botões grandes, mais espaço.
+   Some: teoria, notas de aula, dicas de teclado, subtítulo longo, enfeites e tudo que tem data-avancado.
+   Aparece: .so-simples (frase curta com ícone). Dica que precisa ficar: data-essencial. */
 html.modo-simples body { font-size: 1.1rem; }
 html.modo-simples .btn-icon, html.modo-simples .pref-btn, html.modo-simples .ac-btn {
   min-height: 52px; min-width: 52px; font-size: 1.05rem;
 }
 html.modo-simples main p, html.modo-simples main li { line-height: 1.8; }
 html.modo-simples .theory-details,
+html.modo-simples .anim-sub,
+html.modo-simples .quadradinhos,
+html.modo-simples .ac-notas,
+html.modo-simples .neste,
+html.modo-simples p.ac-dica:not([data-essencial]),
 html.modo-simples [data-avancado] { display: none; }
+.so-simples { display: none; }
+html.modo-simples .so-simples { display: block; font-size: 1.2rem; font-weight: 700; line-height: 1.6; margin: 0.6rem 0 1rem; }
 #btn-modo-simples[aria-pressed="true"] { outline: 3px solid var(--brand-orange, #EF692D); outline-offset: -3px; }
 
 /* Widget VLibras: não cobrir os controles da página em telas pequenas */

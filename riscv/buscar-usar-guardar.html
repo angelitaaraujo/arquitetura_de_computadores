@@ -126,6 +126,7 @@
       Como o processador executa <code>estoque[2] = estoque[2] - 1</code>? O valor sai da memória (a despensa),
       vai para um registrador (a tábua), é alterado e volta. Avance um passo de cada vez.
     </p>
+    <p class="so-simples">📥 Pegar da memória, mudar, guardar de volta: lw, addi, sw. Um passo de cada vez.</p>
 
     <div class="pref-bar" role="group" aria-label="Preferências de leitura">
       <button type="button" class="pref-btn" id="pref-movimento" aria-pressed="false">✋ Sem movimento</button>
@@ -195,7 +196,7 @@
         <div class="botoes">
           <button type="button" class="ac-btn" id="bt-ant">← Anterior</button>
           <button type="button" class="ac-btn primario" id="bt-prox">Próximo →</button>
-          <button type="button" class="ac-btn" id="bt-rep">↻ Repetir o passo</button>
+          <button type="button" class="ac-btn" id="bt-rep" data-avancado>↻ Repetir o passo</button>
           <button type="button" class="ac-btn" id="bt-zero">Recomeçar</button>
         </div>
         <p class="ac-dica" style="margin-top:0.5rem">Teclado: <span class="ac-tecla">←</span> <span class="ac-tecla">→</span> mudam de passo.</p>

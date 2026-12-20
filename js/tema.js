@@ -120,6 +120,9 @@
     if (fb) fb.style.display = 'inline-flex';
   };
 
+  /* Modo simples (botão em acessibilidade.js): aplicado cedo, antes dos scripts das páginas */
+  if (ler('ac-modo-simples') === '1') root.classList.add('modo-simples');
+
   aplicarTema(temaPreferido());
   aplicarMov(semMovimentoInicial());
 
